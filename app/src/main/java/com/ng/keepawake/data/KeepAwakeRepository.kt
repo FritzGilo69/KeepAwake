@@ -53,6 +53,16 @@ class KeepAwakeRepository(private val context: Context) {
         val prefs = context.keepAwakeStore.data.first()
         val active = prefs[enabledKey] ?: false
         val stored = KeepAwakeState.entries.getOrElse(prefs[stateKey] ?: 0) { KeepAwakeState.Off }
+        if (active && TimerPolicy.isExpired(prefs[endAtKey] ?: 0L, System.currentTimeMillis())) {
+            context.keepAwakeStore.edit {
+                it[enabledKey] = false
+                it[stateKey] = KeepAwakeState.Off.ordinal
+                it[endAtKey] = 0L
+                it[scheduledSessionKey] = false
+            }
+            _state.value = KeepAwakeState.Off
+            return
+        }
         // Legacy Limited meant a temporary wake lock. That lock cannot survive process
         // death, so never restore a stale Limited session as if it were still active.
         if (active && stored != KeepAwakeState.On && stored != KeepAwakeState.Paused) {
