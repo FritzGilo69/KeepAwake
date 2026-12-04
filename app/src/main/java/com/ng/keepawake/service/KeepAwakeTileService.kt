@@ -3,9 +3,12 @@ package com.ng.keepawake.service
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import com.ng.keepawake.MainActivity
 import com.ng.keepawake.NgKeepAwakeApp
+import com.ng.keepawake.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,11 +28,43 @@ class KeepAwakeTileService : TileService() {
         super.onClick()
         val repository = (application as NgKeepAwakeApp).repository
         scope.launch {
+            // DataStore is the source of truth even when Android has killed our process.
+            repository.restore()
             val enabled = repository.isEnabled()
-            val intent = Intent(this@KeepAwakeTileService, KeepAwakeService::class.java)
-                .setAction(if (enabled) KeepAwakeIntents.ACTION_STOP else KeepAwakeIntents.ACTION_START)
-            if (enabled) startService(intent) else ContextCompat.startForegroundService(this@KeepAwakeTileService, intent)
-            qsTile?.state = if (enabled) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
+            if (enabled) {
+                sendBroadcast(Intent(this@KeepAwakeTileService, KeepAwakeStopReceiver::class.java))
+                qsTile?.state = Tile.STATE_INACTIVE
+                qsTile?.updateTile()
+                return@launch
+            }
+
+            // Do not silently fall back to a less reliable wake lock. Guide the user
+            // to the one required permission, then the tile works without opening the
+            // app on subsequent taps.
+            if (!Settings.canDrawOverlays(this@KeepAwakeTileService)) {
+                qsTile?.state = Tile.STATE_UNAVAILABLE
+                qsTile?.updateTile()
+                startActivityAndCollapse(
+                    Intent(this@KeepAwakeTileService, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                )
+                return@launch
+            }
+
+            try {
+                ContextCompat.startForegroundService(
+                    this@KeepAwakeTileService,
+                    Intent(this@KeepAwakeTileService, KeepAwakeService::class.java)
+                        .setAction(KeepAwakeIntents.ACTION_START)
+                )
+                qsTile?.state = Tile.STATE_ACTIVE
+            } catch (_: RuntimeException) {
+                qsTile?.state = Tile.STATE_UNAVAILABLE
+                startActivityAndCollapse(
+                    Intent(this@KeepAwakeTileService, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                )
+            }
             qsTile?.updateTile()
         }
     }
@@ -39,11 +74,21 @@ class KeepAwakeTileService : TileService() {
         scope.launch {
             val repository = (application as NgKeepAwakeApp).repository
             repository.restore()
-            val state = repository.state.value
             val enabled = repository.isEnabled()
-            tile.state = when { state == com.ng.keepawake.data.KeepAwakeState.Error -> Tile.STATE_UNAVAILABLE; enabled -> Tile.STATE_ACTIVE; else -> Tile.STATE_INACTIVE }
-            if (Build.VERSION.SDK_INT >= 29) tile.subtitle = when (state) { com.ng.keepawake.data.KeepAwakeState.Paused -> getString(com.ng.keepawake.R.string.tile_paused); com.ng.keepawake.data.KeepAwakeState.Error -> getString(com.ng.keepawake.R.string.status_error); else -> if (enabled) getString(com.ng.keepawake.R.string.tile_on) else getString(com.ng.keepawake.R.string.tile_off) }
-            tile.label = getString(com.ng.keepawake.R.string.app_name)
+            val overlayAllowed = Settings.canDrawOverlays(this@KeepAwakeTileService)
+            tile.state = when {
+                !overlayAllowed && !enabled -> Tile.STATE_UNAVAILABLE
+                enabled -> Tile.STATE_ACTIVE
+                else -> Tile.STATE_INACTIVE
+            }
+            if (Build.VERSION.SDK_INT >= 29) {
+                tile.subtitle = when {
+                    enabled -> getString(R.string.tile_on)
+                    !overlayAllowed -> getString(R.string.tile_permission_required)
+                    else -> getString(R.string.tile_off)
+                }
+            }
+            tile.label = getString(R.string.app_name)
             tile.updateTile()
         }
     }
