@@ -58,6 +58,8 @@ class KeepAwakeTileService : TileService() {
                 )
                 qsTile?.state = Tile.STATE_ACTIVE
             } catch (_: RuntimeException) {
+                repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
+                repository.setEndAt(0L)
                 qsTile?.state = Tile.STATE_UNAVAILABLE
                 openMainActivity()
             }
