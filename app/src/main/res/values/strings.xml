@@ -65,4 +65,5 @@
     <string name="understand">I understand</string>
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
+    <string name="select_app">Keep screen awake while using %1$s</string>
 </resources>
