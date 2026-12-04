@@ -70,6 +70,7 @@ class KeepAwakeService : Service() {
         KeepAwakeNotification.createChannel(this)
         ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
+        registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::updateChargingState)
         handler.post(timerCheck)
     }
 
@@ -122,6 +123,12 @@ class KeepAwakeService : Service() {
         engineMutex.withLock {
             releaseResources()
             val repo = (application as NgKeepAwakeApp).repository
+            if (BatteryPolicy.shouldPause(repo.isChargingOnly(), isCurrentlyCharging)) {
+                releaseResources()
+                repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Pause))
+                notifyState()
+                return
+            }
             if (!Settings.canDrawOverlays(this)) {
                 // Overlay permission is required for the supported keep-awake mode.
                 // Never silently report success while running a weaker fallback.
@@ -229,14 +236,18 @@ class KeepAwakeService : Service() {
         }
     }
 
+    private fun updateChargingState(intent: Intent) {
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        isCurrentlyCharging = plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+    }
+
     private fun handleBattery(intent: Intent) {
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
         val percent = if (level >= 0) level * 100 / scale else 100
-        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        isCurrentlyCharging = charging
+        updateChargingState(intent)
+        val charging = isCurrentlyCharging
         scope.launch {
             val repo = (application as NgKeepAwakeApp).repository
             val threshold = repo.getBatteryThreshold()
