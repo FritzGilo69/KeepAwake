@@ -101,10 +101,18 @@ class KeepAwakeService : Service() {
             if (repository.isEnabled()) {
                 // Paused is a persisted user/policy state. A sticky restart must not
                 // silently turn a paused session back on.
-                if (repository.state.value == KeepAwakeState.Paused) {
+                if (repository.state.value == KeepAwakeState.Paused &&
+                    BatteryPolicy.shouldRemainPaused(
+                        repository.isChargingOnly(),
+                        isCurrentlyCharging,
+                        repository.isPerAppEnabled()
+                    )
+                ) {
                     releaseResources()
                     notifyState()
                 } else {
+                    // A policy change (for example disabling charging-only or per-app
+                    // mode) must release a stale Paused state on service update/restart.
                     startEngine()
                 }
                 registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::handleBattery)
