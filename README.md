@@ -41,7 +41,7 @@ Enable installing apps from the source used to open the APK, install `app-debug.
 - **Wake lock**: only used as fallback when overlay permission is missing.
 - **Boot completed**: restores schedule and attempts session restoration after reboot.
 
-All permissions are optional. The app explains each permission before opening its settings page. No internet permission is declared.
+All user-granted special/runtime permissions are optional. Android automatically grants the normal manifest permissions needed for the foreground service, wake-lock fallback, and boot receiver. The app explains each user-granted permission before requesting it or opening its settings page. No internet permission is declared.
 
 ## Battery, screen-off and calls
 Keeping the display awake increases battery consumption. Dim mode reduces brightness but cannot eliminate AMOLED burn-in. A one-time warning is shown on first launch. In system battery-saver mode and during phone-call audio modes, the overlay automatically dims; the app does not disable battery saver or request phone-state access. It does not use wake-up flags, fight the physical power button, or bypass keyguard; manual screen-off, lock screen, and the proximity sensor remain system-controlled. Doze is not disabled or bypassed: schedule alarms use `setAndAllowWhileIdle` when exact-alarm access is unavailable, and Android may delay inexact events. The foreground session continues under normal Android foreground-service rules. OEM thermal/background restrictions may still limit behavior.
