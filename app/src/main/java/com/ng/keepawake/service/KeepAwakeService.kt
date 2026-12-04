@@ -187,7 +187,7 @@ class KeepAwakeService : Service() {
             val threshold = repo.getBatteryThreshold()
             if (BatteryPolicy.shouldStop(percent, threshold)) stopEngine()
             else if (repo.isEnabled() && BatteryPolicy.shouldPause(repo.isChargingOnly(), charging)) pauseEngine()
-            else if (repo.isEnabled() && repo.isChargingOnly() && charging && repo.state.value == KeepAwakeState.Paused) startEngine()
+            else if (repo.isEnabled() && repo.isChargingOnly() && charging && !repo.isPerAppEnabled() && repo.state.value == KeepAwakeState.Paused) startEngine()
         }
     }
 
