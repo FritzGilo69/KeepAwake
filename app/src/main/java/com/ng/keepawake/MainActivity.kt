@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.app.AlarmManager
+import android.app.StatusBarManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -229,7 +230,7 @@ class MainActivity : ComponentActivity() {
                                 Text(getString(R.string.allow_notifications))
                             }
                             Button(onClick = {
-                                TileService.requestAddTileService(
+                                getSystemService(StatusBarManager::class.java).requestAddTileService(
                                     this@MainActivity,
                                     ComponentName(this@MainActivity, KeepAwakeTileService::class.java),
                                     getString(R.string.app_name),
