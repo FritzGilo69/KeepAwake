@@ -8,6 +8,8 @@ import android.os.Build
 import android.provider.Settings
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.ScheduleConfig
+import com.ng.keepawake.schedule.ScheduleSessionDecision
+import com.ng.keepawake.schedule.ScheduleSessionPolicy
 
 object ScheduleManager {
     const val ACTION_RECHECK = "com.ng.keepawake.action.SCHEDULE_RECHECK"
@@ -18,15 +20,29 @@ object ScheduleManager {
         val config = repository.getSchedule()
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
-        if (active && repository.isEnabled() && !repository.isScheduledSession()) {
-            // A scheduled window must not take ownership of, reset, or replace a
-            // manually-started session and its timer.
-            scheduleNext(context, config)
-            return
-        }
-        if (active) {
-            repository.setScheduledSession(true)
-            repository.setEndAt(0L)
+        when (ScheduleSessionPolicy.decide(active, repository.isEnabled(), repository.isScheduledSession())) {
+            ScheduleSessionDecision.KEEP_MANUAL -> {
+                // A scheduled window must not take ownership of, reset, or replace
+                // a manually-started session and its timer.
+                scheduleNext(context, config)
+                return
+            }
+            ScheduleSessionDecision.START_SCHEDULED -> {
+                repository.setScheduledSession(true)
+                repository.setEndAt(0L)
+            }
+            ScheduleSessionDecision.STOP_SCHEDULED -> {
+                context.sendBroadcast(
+                    Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java)
+                        .putExtra(com.ng.keepawake.service.KeepAwakeStopReceiver.EXTRA_SCHEDULED_ONLY, true)
+                )
+                scheduleNext(context, config)
+                return
+            }
+            ScheduleSessionDecision.NO_CHANGE -> {
+                scheduleNext(context, config)
+                return
+            }
         }
         if (active && !Settings.canDrawOverlays(context)) {
             repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
@@ -45,15 +61,6 @@ object ScheduleManager {
                 repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
                 repository.setEndAt(0L)
                 com.ng.keepawake.BootReceiver.showResumeNotification(context)
-            }
-        } else {
-            // An alarm receiver must not launch a background service merely to stop it.
-            // Only stop a session that was actually started by the schedule.
-            if (repository.isScheduledSession()) {
-                context.sendBroadcast(
-                    Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java)
-                        .putExtra(com.ng.keepawake.service.KeepAwakeStopReceiver.EXTRA_SCHEDULED_ONLY, true)
-                )
             }
         }
         scheduleNext(context, config)
