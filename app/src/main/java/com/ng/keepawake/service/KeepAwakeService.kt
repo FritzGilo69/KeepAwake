@@ -21,6 +21,10 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.KeepAwakeState
+import com.ng.keepawake.data.KeepAwakeStateMachine
+import com.ng.keepawake.data.KeepAwakeEvent
+import com.ng.keepawake.data.BatteryPolicy
+import com.ng.keepawake.data.TimerPolicy
 import com.ng.keepawake.widget.NgKeepAwakeWidget
 import com.ng.keepawake.widget.KeepAwakeWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +90,11 @@ class KeepAwakeService : Service() {
         }
         if (limited) acquireFallbackWakeLock()
         val current = if (limited) KeepAwakeState.Limited else KeepAwakeState.On
-        scope.launch { (application as NgKeepAwakeApp).repository.setState(current); notifyState() }
+        scope.launch {
+            val repo = (application as NgKeepAwakeApp).repository
+            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
+            notifyState()
+        }
     }
 
     private fun handleBattery(intent: Intent) {
@@ -99,20 +107,24 @@ class KeepAwakeService : Service() {
         scope.launch {
             val repo = (application as NgKeepAwakeApp).repository
             val threshold = repo.getBatteryThreshold()
-            if (threshold > 0 && percent <= threshold) stopEngine()
-            else if (repo.isEnabled() && repo.isChargingOnly() && !charging) pauseEngine()
+            if (BatteryPolicy.shouldStop(percent, threshold)) stopEngine()
+            else if (repo.isEnabled() && BatteryPolicy.shouldPause(repo.isChargingOnly(), charging)) pauseEngine()
             else if (repo.isEnabled() && repo.isChargingOnly() && charging && repo.state.value == KeepAwakeState.Paused) startEngine()
         }
     }
 
     private fun pauseEngine() {
         releaseResources()
-        scope.launch { (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Paused); notifyState() }
+        scope.launch { run {
+            val repo = (application as NgKeepAwakeApp).repository
+            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Pause))
+            notifyState()
+        } }
     }
 
     private val timerCheck = object : Runnable {
         override fun run() {
-            scope.launch { val endAt = (application as NgKeepAwakeApp).repository.getEndAt(); if (endAt > 0L && System.currentTimeMillis() >= endAt) stopEngine() }
+            scope.launch { val endAt = (application as NgKeepAwakeApp).repository.getEndAt(); if (TimerPolicy.isExpired(endAt, System.currentTimeMillis())) stopEngine() }
             handler.postDelayed(this, 5_000L)
         }
     }
@@ -138,8 +150,9 @@ class KeepAwakeService : Service() {
     private fun stopEngine() {
         releaseResources()
         scope.launch {
-            (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Off)
-            (application as NgKeepAwakeApp).repository.setEndAt(0L)
+            val repo = (application as NgKeepAwakeApp).repository
+            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
+            repo.setEndAt(0L)
             stopForeground(STOP_FOREGROUND_REMOVE)
             KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
             KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
