@@ -19,13 +19,17 @@ object ScheduleManager {
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
         if (active) runBlocking { repository.setEndAt(0L) }
-        val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
-            .setAction(if (active) com.ng.keepawake.service.KeepAwakeIntents.ACTION_START else com.ng.keepawake.service.KeepAwakeIntents.ACTION_STOP)
-        try {
-            if (active) androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
-            else context.startService(serviceIntent)
-        } catch (_: RuntimeException) {
-            if (active) com.ng.keepawake.BootReceiver.showResumeNotification(context)
+        if (active) {
+            val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
+                .setAction(com.ng.keepawake.service.KeepAwakeIntents.ACTION_START)
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+            } catch (_: RuntimeException) {
+                com.ng.keepawake.BootReceiver.showResumeNotification(context)
+            }
+        } else {
+            // An alarm receiver must not launch a background service merely to stop it.
+            context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
         }
         scheduleNext(context, config)
     }
