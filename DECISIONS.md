@@ -71,4 +71,9 @@
 - Schedule sessions carry a persisted ownership marker. Schedule start/end and disabling automation may change only schedule-owned sessions; a manual session and its timer take precedence across schedule boundaries.
 - Sticky service restarts restore the persisted state before rebuilding the overlay. A Paused session remains paused, and charging-only mode is checked before an overlay is created.
 - Boot, schedule, and stop receivers contain asynchronous failures and always finish their goAsync token; optional widget/tile refresh cannot invalidate a stopped session.
+- The schedule ownership policy is unit-tested for start, stop, no-op, and manual-session precedence. Disabling automation also stops only a schedule-owned session.
+- Service recovery preserves Paused state while its charging/per-app cause remains active, but resumes when the user disables the policy that caused the pause.
+- Activity recovery reconciles schedule ownership before attempting to restart a missing service, preventing a missed schedule-end alarm from resurrecting a stale scheduled session.
+- The Control screen now restores the timer selection from the persisted end deadline; navigation uses vector icons instead of font-dependent glyphs.
+- DataStore session state is excluded from cloud backup and device transfer to prevent a restored device from unexpectedly starting a session.
 - The unused WAKE_LOCK permission was removed. Remaining device/OEM behavior and the original device-specific crash signature still require real-device Logcat and interaction testing.
