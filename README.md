@@ -42,7 +42,7 @@ Enable installing apps from the source used to open the APK, install `app-debug.
 All permissions are optional. The app explains each permission before opening its settings page. No internet permission is declared.
 
 ## Battery, screen-off and calls
-Keeping the display awake increases battery consumption. Dim mode reduces brightness but cannot eliminate AMOLED burn-in. One-time warning is shown during onboarding. The app does not fight the physical power button or keyguard; turning the screen off manually or locking the phone remains effective. Low-power mode and OEM thermal/background restrictions may limit behavior. Phone calls are not intercepted; the app yields to system UI and keyguard.
+Keeping the display awake increases battery consumption. Dim mode reduces brightness but cannot eliminate AMOLED burn-in. A one-time warning is shown on first launch. In system battery-saver mode and during phone-call audio modes, the overlay automatically dims; the app does not disable battery saver or request phone-state access. It does not use wake-up flags, fight the physical power button, or bypass keyguard; manual screen-off, lock screen, and the proximity sensor remain system-controlled. OEM thermal/background restrictions may still limit behavior.
 
 ## OEM tips
 Some OEMs aggressively stop foreground services. If sessions stop unexpectedly, review the manufacturer's background/autostart controls and optionally exempt NG_KeepAwake from battery optimization. See [dontkillmyapp.com](https://dontkillmyapp.com/).
