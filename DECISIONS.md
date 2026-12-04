@@ -12,9 +12,11 @@
 - Optional permissions degrade gracefully. No ads, analytics, or network permission.
 
 ## Dependency baseline checked 2026-12-04
-- AGP 9.5.0 / Gradle 9.6.0; Kotlin plugins 2.4.20.
-- Compose BOM 2026.11.01; Activity Compose 1.13.0; SplashScreen 1.2.0; DataStore 1.3.0; Glance 1.2.0; Lifecycle 2.11.1.
-- Versions were checked against Android Developers release notes and stable version pages.
+- AGP 9.5.0 / Gradle 9.6.0; Kotlin 2.5.0 (stable release 2026-12-02).
+- Compose BOM 2026.06.01 is deliberately pinned: newer Compose 1.12+ requires compileSdk 37, while this app must stay at compileSdk 35. This BOM carries the stable 1.11.x Compose line compatible with the requested SDK constraint.
+- Activity Compose 1.13.0; Core SplashScreen 1.2.0; DataStore 1.3.0; Glance 1.2.0; Lifecycle 2.11.1.
+- AGP 9.5.0 requires Gradle 9.6.0 and supports API 37; build tools 36.0.0 installed while compileSdk remains 35.
+- Built-in Kotlin is disabled in favor of the Kotlin Android/Compose plugins pinned at 2.5.0, avoiding AGP 9.5's default older embedded KGP.
 
 ## Platform constraints
 - Android 14+ special-use FGS subtype property; Android 15 boot FGS restrictions.
