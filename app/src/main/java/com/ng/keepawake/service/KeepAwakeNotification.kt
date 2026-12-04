@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.ng.keepawake.MainActivity
 import com.ng.keepawake.R
@@ -22,7 +21,7 @@ object KeepAwakeNotification {
         )
     }
 
-    fun build(context: Context, limited: Boolean): Notification {
+    fun build(context: Context, limited: Boolean, paused: Boolean = false, endAtMillis: Long = 0L): Notification {
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -31,10 +30,19 @@ object KeepAwakeNotification {
             context, 1, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val content = when {
+            paused -> context.getString(R.string.notification_paused)
+            limited -> context.getString(R.string.notification_limited)
+            endAtMillis > System.currentTimeMillis() -> {
+                val minutes = ((endAtMillis - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+                context.getString(R.string.notification_remaining, minutes)
+            }
+            else -> context.getString(R.string.notification_active)
+        }
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_screen_sun)
             .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(if (limited) context.getString(R.string.notification_limited) else context.getString(R.string.notification_active))
+            .setContentText(content)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
