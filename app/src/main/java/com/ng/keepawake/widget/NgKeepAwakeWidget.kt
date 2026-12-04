@@ -26,7 +26,7 @@ class NgKeepAwakeWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: android.content.Context, id: GlanceId) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
         repository.restore()
-        val active = repository.isEnabled()
+        val active = repository.isEnabled() && KeepAwakeService.isRunning(context)
         val status = when (repository.state.value) {
             com.ng.keepawake.data.KeepAwakeState.On -> R.string.status_on
             com.ng.keepawake.data.KeepAwakeState.Limited -> R.string.status_limited
@@ -52,7 +52,7 @@ class NgKeepAwakeWidget : GlanceAppWidget() {
 class ToggleKeepAwakeAction : ActionCallback {
     override suspend fun onAction(context: android.content.Context, glanceId: GlanceId, parameters: ActionParameters) {
         val repo = (context.applicationContext as NgKeepAwakeApp).repository
-        val active = repo.isEnabled()
+        val active = repo.isEnabled() && KeepAwakeService.isRunning(context)
         if (active) {
             context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
         } else if (android.provider.Settings.canDrawOverlays(context)) {
