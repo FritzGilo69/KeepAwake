@@ -56,6 +56,7 @@ class NgKeepAwakeWidget : GlanceAppWidget() {
 class ToggleKeepAwakeAction : ActionCallback {
     override suspend fun onAction(context: android.content.Context, glanceId: GlanceId, parameters: ActionParameters) {
         val repo = (context.applicationContext as NgKeepAwakeApp).repository
+        repo.restore()
         val active = repo.isEnabled() && KeepAwakeService.isRunning(context)
         if (active) {
             context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
