@@ -31,10 +31,10 @@ class KeepAwakeRulesTest {
         assertFalse(BatteryPolicy.shouldPause(false, false))
     }
 
-    @Test fun stateMachineIsIdempotentAndSupportsLimitedPauseResume() {
+    @Test fun stateMachineRequiresOverlayAndSupportsPauseResume() {
         assertEquals(KeepAwakeState.On, KeepAwakeStateMachine.reduce(KeepAwakeState.Off, KeepAwakeEvent.Start(true)))
-        assertEquals(KeepAwakeState.Limited, KeepAwakeStateMachine.reduce(KeepAwakeState.Off, KeepAwakeEvent.Start(false)))
-        assertEquals(KeepAwakeState.Paused, KeepAwakeStateMachine.reduce(KeepAwakeState.Limited, KeepAwakeEvent.Pause))
+        assertEquals(KeepAwakeState.Error, KeepAwakeStateMachine.reduce(KeepAwakeState.Off, KeepAwakeEvent.Start(false)))
+        assertEquals(KeepAwakeState.Paused, KeepAwakeStateMachine.reduce(KeepAwakeState.On, KeepAwakeEvent.Pause))
         assertEquals(KeepAwakeState.Off, KeepAwakeStateMachine.reduce(KeepAwakeState.Paused, KeepAwakeEvent.Stop))
         assertEquals(KeepAwakeState.Error, KeepAwakeStateMachine.reduce(KeepAwakeState.On, KeepAwakeEvent.Fail))
     }
