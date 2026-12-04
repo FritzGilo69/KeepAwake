@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
             var batteryLimitValue by remember { mutableIntStateOf(batteryLimit) }
             var scheduleStartValue by remember { mutableIntStateOf(scheduleStart) }
             var scheduleEndValue by remember { mutableIntStateOf(scheduleEnd) }
-            var showWarning by remember { mutableStateOf(false) }
+            var showWarning by remember { mutableStateOf(false) }\n            var appSearchQuery by remember { mutableStateOf("") }\n            val filteredApps = remember(launchableApps, appSearchQuery) {\n                launchableApps.filter { (pkg, label) ->\n                    label.contains(appSearchQuery, ignoreCase = true) || pkg.contains(appSearchQuery, ignoreCase = true)\n                }\n            }
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Paused
 
             LaunchedEffect(Unit) {
@@ -410,7 +410,16 @@ class MainActivity : ComponentActivity() {
                                             updateRunningService(active)
                                         }
                                     }
-                                    launchableApps.forEach { (appPackage, appLabel) ->
+                                    OutlinedTextField(
+                                        value = appSearchQuery,
+                                        onValueChange = { appSearchQuery = it },
+                                        label = { Text(getString(R.string.search_apps)) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Text(getString(R.string.selected_apps_count, selectedApps.size), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    filteredApps.forEach { (appPackage, appLabel) ->
                                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                                             Text(appLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                                             Switch(
@@ -424,6 +433,10 @@ class MainActivity : ComponentActivity() {
                                                 modifier = Modifier.semantics { contentDescription = getString(R.string.select_app, appLabel) }
                                             )
                                         }
+                                    }
+                                    if (filteredApps.isEmpty()) {
+                                        Text(getString(R.string.no_apps_match), style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
 
