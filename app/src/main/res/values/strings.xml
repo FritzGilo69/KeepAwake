@@ -73,7 +73,7 @@
     <string name="widget_description">NG_KeepAwake screen toggle</string>
     <string name="widget_turn_on">Turn on</string>
     <string name="per_app_mode">Only keep awake in selected apps</string>
-    <string name="per_app_tradeoff">Usage Access is polled every 2 seconds only while this mode is active. Frequent checks can increase battery use. Select at least one app.</string>
+    <string name="per_app_tradeoff">Usage Access is polled every 2 seconds only while this mode is active. Frequent checks can increase battery use. Select at least one app.</string>\n    <string name="search_apps">Search installed apps</string>\n    <string name="selected_apps_count">Selected apps: %1$d</string>\n    <string name="no_apps_match">No apps match that search.</string>
     <string name="day_sun">S</string>
     <string name="day_mon">M</string>
     <string name="day_tue">T</string>
