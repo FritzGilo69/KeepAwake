@@ -108,7 +108,7 @@ class KeepAwakeService : Service() {
                 acquireFallbackWakeLock()
             } catch (_: RuntimeException) {
                 val repo = (application as NgKeepAwakeApp).repository
-                repo.setState(KeepAwakeState.Error)
+                repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Fail))
                 getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 KeepAwakeTileService.requestRefresh(this)
