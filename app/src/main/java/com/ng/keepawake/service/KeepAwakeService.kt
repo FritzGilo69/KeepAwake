@@ -317,10 +317,14 @@ class KeepAwakeService : Service() {
     private suspend fun notifyState() {
         val repo = (application as NgKeepAwakeApp).repository
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            getSystemService(NotificationManager::class.java).notify(
-                KeepAwakeNotification.NOTIFICATION_ID,
-                KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
-            )
+            try {
+                getSystemService(NotificationManager::class.java).notify(
+                    KeepAwakeNotification.NOTIFICATION_ID,
+                    KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
+                )
+            } catch (_: RuntimeException) {
+                // Notification delivery is optional when Android/OEM notification policy rejects it.
+            }
         }
         refreshTileSafely()
         refreshWidgetSafely()
