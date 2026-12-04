@@ -1,6 +1,7 @@
 package com.ng.keepawake.service
 
 import android.app.Service
+import android.app.ActivityManager
 import android.media.AudioManager
 import android.app.NotificationManager
 import android.app.AppOpsManager
@@ -318,5 +319,12 @@ class KeepAwakeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        @Suppress("DEPRECATION")
+        fun isRunning(context: Context): Boolean {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            return manager.getRunningServices(Int.MAX_VALUE).any {
+                it.service.className == KeepAwakeService::class.java.name
+            }
+        }
     }
 }
