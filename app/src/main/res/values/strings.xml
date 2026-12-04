@@ -11,8 +11,8 @@
     <string name="grant_overlay_action">Grant overlay access</string>
     <string name="overlay_required_hint">Overlay access is required. Limited wake-lock mode is no longer started automatically.</string>
     <string name="timer_subtitle">Choose when this session should end.</string>
-    <string name="quick_settings_title">Status bar control</string>
-    <string name="quick_settings_hint">Add the tile once. It will start and stop sessions even when the app is closed.</string>
+    <string name="quick_settings_title">Status bar control</string>\n    <string name="quick_settings_manual_hint">On Android versions before 13, open Quick Settings, choose Edit, and drag NG_KeepAwake into your active tiles.</string>
+    <string name="quick_settings_hint">Add the tile once. It can start and stop sessions while the app is closed, provided overlay access is granted.</string>
     <string name="power_rules_title">Power rules</string>
     <string name="power_rules_hint">Automatically pause or stop to protect battery life.</string>
     <string name="schedule_subtitle">Choose the days and hours when the screen may stay awake.</string>
@@ -35,7 +35,7 @@
     <string name="status_paused">Paused</string>
     <string name="status_error">Error</string>
     <string name="turn_on">Keep screen awake</string>
-    <string name="overlay_explanation">Allow display-over-other-apps access for the preferred invisible 1×1 keep-screen-on window. If you decline, a time-limited wake lock is used instead.</string>
+    <string name="overlay_explanation">Allow display-over-other-apps access for the invisible 1×1 keep-screen-on window. This permission is required for a session to start.</string>
     <string name="allow_overlay">Allow overlay access</string>
     <string name="add_tile">Add Quick Settings tile</string>
     <string name="timer_title">Auto-off timer</string>
