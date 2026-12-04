@@ -24,7 +24,7 @@ object ScheduleManager {
             if (active) androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
             else context.startService(serviceIntent)
         } catch (_: RuntimeException) {
-            // Boot restrictions are handled by BootReceiver's resume notification.
+            if (active) com.ng.keepawake.BootReceiver.showResumeNotification(context)
         }
         scheduleNext(context, config)
     }
