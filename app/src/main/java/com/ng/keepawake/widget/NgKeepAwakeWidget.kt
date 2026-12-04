@@ -53,9 +53,17 @@ class ToggleKeepAwakeAction : ActionCallback {
     override suspend fun onAction(context: android.content.Context, glanceId: GlanceId, parameters: ActionParameters) {
         val repo = (context.applicationContext as NgKeepAwakeApp).repository
         val active = repo.isEnabled()
-        val intent = Intent(context, KeepAwakeService::class.java)
-            .setAction(if (active) KeepAwakeIntents.ACTION_STOP else KeepAwakeIntents.ACTION_START)
-        if (active) context.startService(intent) else ContextCompat.startForegroundService(context, intent)
+        if (active) {
+            context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
+        } else if (android.provider.Settings.canDrawOverlays(context)) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
+            )
+        } else {
+            context.startActivity(Intent(context, com.ng.keepawake.MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
     }
 }
 
