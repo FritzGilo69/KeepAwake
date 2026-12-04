@@ -1,6 +1,7 @@
 package com.ng.keepawake.service
 
 import android.app.Service
+import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
@@ -118,9 +119,11 @@ class KeepAwakeService : Service() {
 
     private fun stopEngine() {
         releaseResources()
-        scope.launch { (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Off) }
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        scope.launch {
+            (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Off)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     private fun releaseResources() {
