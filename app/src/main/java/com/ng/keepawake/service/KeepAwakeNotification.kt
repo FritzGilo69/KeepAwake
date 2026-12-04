@@ -30,13 +30,15 @@ object KeepAwakeNotification {
             context, 1, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val remaining = if (endAtMillis > System.currentTimeMillis()) {
+            ((endAtMillis - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+        } else 0
         val content = when {
+            remaining > 0 && paused -> context.getString(R.string.notification_paused_remaining, remaining)
+            remaining > 0 && limited -> context.getString(R.string.notification_limited_remaining, remaining)
+            remaining > 0 -> context.getString(R.string.notification_remaining, remaining)
             paused -> context.getString(R.string.notification_paused)
             limited -> context.getString(R.string.notification_limited)
-            endAtMillis > System.currentTimeMillis() -> {
-                val minutes = ((endAtMillis - System.currentTimeMillis() + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
-                context.getString(R.string.notification_remaining, minutes)
-            }
             else -> context.getString(R.string.notification_active)
         }
         return NotificationCompat.Builder(context, CHANNEL_ID)
