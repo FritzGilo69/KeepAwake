@@ -57,7 +57,8 @@ class KeepAwakeRepository(private val context: Context) {
             context.keepAwakeStore.edit {
                 it[enabledKey] = false
                 it[stateKey] = KeepAwakeState.Off.ordinal
-                it[endAtKey] = 0L
+                // Keep the expired deadline until a live service can observe it
+                // and release its overlay; a fresh start explicitly resets it.
                 it[scheduledSessionKey] = false
             }
             _state.value = KeepAwakeState.Off
