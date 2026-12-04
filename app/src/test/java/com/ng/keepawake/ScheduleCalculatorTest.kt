@@ -2,6 +2,8 @@ package com.ng.keepawake
 
 import com.ng.keepawake.data.ScheduleConfig
 import com.ng.keepawake.schedule.ScheduleCalculator
+import com.ng.keepawake.schedule.ScheduleSessionDecision
+import com.ng.keepawake.schedule.ScheduleSessionPolicy
 import java.util.Calendar
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -63,6 +65,36 @@ class ScheduleCalculatorTest {
         } finally {
             TimeZone.setDefault(previous)
         }
+    }
+
+    @Test fun scheduleNeverStopsOrReplacesManualSessions() {
+        assertEquals(
+            ScheduleSessionDecision.KEEP_MANUAL,
+            ScheduleSessionPolicy.decide(scheduleActive = true, sessionEnabled = true, scheduledSession = false)
+        )
+        assertEquals(
+            ScheduleSessionDecision.NO_CHANGE,
+            ScheduleSessionPolicy.decide(scheduleActive = false, sessionEnabled = true, scheduledSession = false)
+        )
+    }
+
+    @Test fun scheduleOwnsOnlySessionsItStarts() {
+        assertEquals(
+            ScheduleSessionDecision.START_SCHEDULED,
+            ScheduleSessionPolicy.decide(scheduleActive = true, sessionEnabled = false, scheduledSession = false)
+        )
+        assertEquals(
+            ScheduleSessionDecision.START_SCHEDULED,
+            ScheduleSessionPolicy.decide(scheduleActive = true, sessionEnabled = true, scheduledSession = true)
+        )
+        assertEquals(
+            ScheduleSessionDecision.STOP_SCHEDULED,
+            ScheduleSessionPolicy.decide(scheduleActive = false, sessionEnabled = true, scheduledSession = true)
+        )
+        assertEquals(
+            ScheduleSessionDecision.NO_CHANGE,
+            ScheduleSessionPolicy.decide(scheduleActive = false, sessionEnabled = false, scheduledSession = false)
+        )
     }
 
     @Test fun disabledScheduleHasNoEvent() {
