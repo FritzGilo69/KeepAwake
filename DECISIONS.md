@@ -6,8 +6,8 @@
 
 ## Architecture decisions
 - Kotlin, Jetpack Compose Material 3, Glance, Preferences DataStore, Coroutines/StateFlow, Gradle Kotlin DSL and version catalog.
-- Foreground service owns runtime resources; persisted desired settings are repository-owned.
-- Required 1×1 non-touchable overlay with `FLAG_KEEP_SCREEN_ON`. A weaker wake-lock fallback is not silently enabled; missing overlay access blocks start and directs the user to Settings.
+- Foreground service owns runtime resources; persisted settings are repository-owned. Quick Settings, widget, and activity recovery compare persisted intent with actual service liveness.
+- Required 1×1 non-touchable overlay with `FLAG_KEEP_SCREEN_ON`. No wake-lock fallback is shipped; missing overlay access blocks start and directs the user to Settings.
 - Never override physical power-button screen-off or keyguard.
 - Optional permissions degrade gracefully. No ads, analytics, or network permission.
 
@@ -21,19 +21,19 @@
 ## Platform constraints
 - Android 14+ special-use FGS subtype property; Android 15 boot FGS restrictions.
 - Exact alarms optional; inexact fallback. Schedule alarms use `setAndAllowWhileIdle` so Doze can deliver permitted idle alarms; no attempt is made to disable Doze.
-- Overlay, Usage Access, notification permission, exact alarms and battery optimization exemption are optional.
-- Wake lock can increase battery drain; dimming does not eliminate burn-in risk.
+- Overlay access is required to start sessions. Usage Access, notification permission, exact alarms and battery optimization exemption are optional.
+- Dimming does not eliminate burn-in risk; no wake lock is acquired by the current engine.
 
 ## Implementation progress
 - Phase 0: repository inspection complete (empty repository).
 - Phase 1: Gradle Kotlin DSL, pinned wrapper 9.6.0, app module, Compose entry point, vector launcher/monochrome/status icons, adaptive and round launcher declarations, splash theme, strings and docs committed. `./gradlew assembleDebug` verified successfully in CI; debug APK and store PNG generated.
-- Phase 2: foreground service, overlay and bounded wake-lock fallback, persisted state, notification and primary Compose toggle committed.
+- Phase 2: foreground service, required overlay, persisted state, notification and primary Compose toggle committed.
 - Phase 3: Quick Settings tile with onStartListening refresh, state sync and Android 13+ Add Tile flow committed.
 - Phase 4: timer expiry, charging-only pause/resume, and low-battery cutoff committed.
-- Phase 5: dim brightness override, theme, haptics, and permission explanation/settings entry points committed. Notification permission is optional and requestable; denial does not block service operation.
+- Phase 5: dim brightness override, theme, haptic setting feedback, and permission explanation/settings entry points committed. Notification permission is optional and requestable; denial does not block service operation.
 - Phase 6: weekly schedule calculator/AlarmManager exact-inexact fallback, reboot/time/timezone/exact-alarm-permission re-registration, tap-to-resume notification, Glance widget and vector widget preview committed.
 - Phase 7: selected launchable-app picker, UsageStatsManager event polling every 2 seconds only while per-app mode is active, Usage Access degradation to Paused, and battery trade-off text committed.
-- Phase 8: periodic overlay-permission recovery, sticky battery evaluation, combined charging/per-app gates, low-power/call-mode auto-dimming, fallback-lock Error state, and screen-off/keyguard non-interference documented and implemented.
+- Phase 8: periodic overlay-permission recovery, sticky battery evaluation, combined charging/per-app gates, low-power/call-mode auto-dimming, and explicit Error state, and screen-off/keyguard non-interference documented and implemented.
 - Phase 9: unit tests cover timer, battery rules, state machine and schedule calculations; instrumented branding test added. UI/device execution is not available in this environment.
 - Phase 10: CI run 47294237543 passed: `assembleDebug`, instrumented test APK compilation, `test`, and `lint` (zero lint errors). Debug APK, AndroidTest APK, and 512×512 store PNG uploaded as artifact `NG_KeepAwake-debug`. Signing template committed; no real keys.
 
@@ -43,7 +43,7 @@
 - Auto-off defaults to Never. Custom timer range is 5–480 minutes in 5-minute increments.
 - Battery auto-off defaults to disabled (0%); its selectable threshold range is 1–50%.
 - Per-app mode defaults off with no selected apps; the app picker lists launcher-visible apps only and does not request QUERY_ALL_PACKAGES.
-- Overlay mode is preferred. Limited fallback uses a 10-minute screen wake-lock timeout renewed every 8 minutes. Dim mode sets overlay brightness to 5%; fallback intentionally does not alter system brightness because WRITE_SETTINGS is not requested.
+- Overlay permission is required. There is no Limited wake-lock fallback. Dim mode sets overlay brightness to 5%.
 - Low-power and call audio modes automatically dim the overlay. No READ_PHONE_STATE permission is requested; call handling relies on AudioManager mode and leaves the power button, keyguard, and proximity sensor in control.
 - Haptics default on; theme defaults to System. Notification, overlay, usage, exact-alarm, and battery-optimization access remain user-controlled.
 - No Android emulator/device is attached to CI; device UI, tile, notification, widget, Doze, and OEM behavior still require physical/emulator validation.
@@ -58,3 +58,14 @@
 - Added failure containment around foreground-service startup and OEM WindowManager overlay failures.
 - Replaced the single long scrolling page with Control, Automation, and Settings navigation and grouped cards.
 - Device crash reproduction is still pending a Logcat stack trace from the affected phone. Static code review identified and corrected the unsafe cold-start/state and background stop paths; do not treat this as proof of the user's exact crash signature.
+
+
+## Follow-up defect audit (2026-12-04)
+
+- CI exposed two deprecated Quick Settings activity-launch calls; both now use the PendingIntent overload on Android 14+ and the compatibility overload on older supported releases.
+- Persisted On state could outlive a killed foreground service. Tile, widget, and activity now inspect service liveness and recover or show Error rather than presenting a false active state.
+- Schedule application is suspend-based and no longer blocks the caller with runBlocking. Exact-alarm permission races fall back to inexact scheduling.
+- Failed foreground-service starts clear persisted enabled/timer state. Scheduled starts are skipped when overlay access is absent.
+- Per-app mode now clears the tracked foreground package on activity pause/background events; unit tests cover foreground transitions.
+- Weekly alarms are re-applied after app replacement.
+- The unused WAKE_LOCK permission was removed. Remaining device/OEM behavior and the original device-specific crash signature still require real-device Logcat and interaction testing.
