@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Never restore an active session, timer, or automation state onto another device. -->
+    <exclude domain="file" path="datastore/keep_awake.preferences_pb" />
+</full-backup-content>
