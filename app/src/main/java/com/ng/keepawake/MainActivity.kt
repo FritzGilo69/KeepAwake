@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +36,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,12 +80,28 @@ class MainActivity : ComponentActivity() {
             val perAppEnabled by repository.perAppEnabled.collectAsState(initial = false)
             val selectedApps by repository.selectedApps.collectAsState(initial = emptySet())
             val launchableApps = remember { packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
+            var showWarning by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { showWarning = !repository.hasShownWarning() }
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
             val dark = when (theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                if (showWarning) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            lifecycleScope.launch { repository.markWarningShown(); showWarning = false }
+                        },
+                        title = { Text(getString(R.string.battery_warning_title)) },
+                        text = { Text(getString(R.string.battery_warning_message)) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                lifecycleScope.launch { repository.markWarningShown(); showWarning = false }
+                            }) { Text(getString(R.string.understand)) }
+                        }
+                    )
+                }
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -171,14 +191,14 @@ class MainActivity : ComponentActivity() {
                         }
                         Text(getString(R.string.schedule_days))
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            listOf("S" to 1, "M" to 2, "T" to 4, "W" to 8, "T" to 16, "F" to 32, "S" to 64).forEach { (label, bit) ->
+                            listOf(R.string.day_sun to 1, R.string.day_mon to 2, R.string.day_tue to 4, R.string.day_wed to 8, R.string.day_thu to 16, R.string.day_fri to 32, R.string.day_sat to 64).forEach { (label, bit) ->
                                 Button(onClick = {
                                     val updated = scheduleDays xor bit
                                     lifecycleScope.launch(Dispatchers.IO) {
                                         repository.setSchedule(scheduleEnabled, updated, scheduleStart, scheduleEnd)
                                         ScheduleManager.applyAndSchedule(this@MainActivity)
                                     }
-                                }) { Text(label) }
+                                }) { Text(getString(label)) }
                             }
                         }
                         Text(getString(R.string.schedule_start, scheduleStart / 60, scheduleStart % 60))
