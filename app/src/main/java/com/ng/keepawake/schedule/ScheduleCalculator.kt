@@ -50,3 +50,15 @@ object ScheduleCalculator {
         return candidates.minByOrNull { it.atMillis }
     }
 }
+
+enum class ScheduleSessionDecision { START_SCHEDULED, STOP_SCHEDULED, KEEP_MANUAL, NO_CHANGE }
+
+object ScheduleSessionPolicy {
+    fun decide(scheduleActive: Boolean, sessionEnabled: Boolean, scheduledSession: Boolean): ScheduleSessionDecision =
+        when {
+            scheduleActive && sessionEnabled && !scheduledSession -> ScheduleSessionDecision.KEEP_MANUAL
+            scheduleActive -> ScheduleSessionDecision.START_SCHEDULED
+            scheduledSession -> ScheduleSessionDecision.STOP_SCHEDULED
+            else -> ScheduleSessionDecision.NO_CHANGE
+        }
+}
