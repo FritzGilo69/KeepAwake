@@ -188,13 +188,20 @@ class KeepAwakeService : Service() {
                         val event = UsageEvents.Event()
                         while (events.hasNextEvent()) {
                             events.getNextEvent(event)
-                            when (event.eventType) {
-                                UsageEvents.Event.ACTIVITY_RESUMED,
-                                UsageEvents.Event.MOVE_TO_FOREGROUND ->
-                                    foregroundAppTracker.onForeground(event.packageName)
-                                UsageEvents.Event.ACTIVITY_PAUSED,
-                                UsageEvents.Event.MOVE_TO_BACKGROUND ->
-                                    foregroundAppTracker.onBackground(event.packageName)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                when (event.eventType) {
+                                    UsageEvents.Event.ACTIVITY_RESUMED ->
+                                        foregroundAppTracker.onForeground(event.packageName)
+                                    UsageEvents.Event.ACTIVITY_PAUSED ->
+                                        foregroundAppTracker.onBackground(event.packageName)
+                                }
+                            } else {
+                                when (event.eventType) {
+                                    UsageEvents.Event.MOVE_TO_FOREGROUND ->
+                                        foregroundAppTracker.onForeground(event.packageName)
+                                    UsageEvents.Event.MOVE_TO_BACKGROUND ->
+                                        foregroundAppTracker.onBackground(event.packageName)
+                                }
                             }
                         }
                         lastUsageQuery = now
