@@ -11,7 +11,8 @@
     <string name="grant_overlay_action">Grant overlay access</string>
     <string name="overlay_required_hint">Overlay access is required. Limited wake-lock mode is no longer started automatically.</string>
     <string name="timer_subtitle">Choose when this session should end.</string>
-    <string name="quick_settings_title">Status bar control</string>\n    <string name="quick_settings_manual_hint">On Android versions before 13, open Quick Settings, choose Edit, and drag NG_KeepAwake into your active tiles.</string>
+    <string name="quick_settings_title">Status bar control</string>
+    <string name="quick_settings_manual_hint">On Android versions before 13, open Quick Settings, choose Edit, and drag NG_KeepAwake into your active tiles.</string>
     <string name="quick_settings_hint">Add the tile once. It can start and stop sessions while the app is closed, provided overlay access is granted.</string>
     <string name="power_rules_title">Power rules</string>
     <string name="power_rules_hint">Automatically pause or stop to protect battery life.</string>
@@ -73,7 +74,10 @@
     <string name="widget_description">NG_KeepAwake screen toggle</string>
     <string name="widget_turn_on">Turn on</string>
     <string name="per_app_mode">Only keep awake in selected apps</string>
-    <string name="per_app_tradeoff">Usage Access is polled every 2 seconds only while this mode is active. Frequent checks can increase battery use. Select at least one app.</string>\n    <string name="search_apps">Search installed apps</string>\n    <string name="selected_apps_count">Selected apps: %1$d</string>\n    <string name="no_apps_match">No apps match that search.</string>
+    <string name="per_app_tradeoff">Usage Access is polled every 2 seconds only while this mode is active. Frequent checks can increase battery use. Select at least one app.</string>
+    <string name="search_apps">Search installed apps</string>
+    <string name="selected_apps_count">Selected apps: %1$d</string>
+    <string name="no_apps_match">No apps match that search.</string>
     <string name="day_sun">S</string>
     <string name="day_mon">M</string>
     <string name="day_tue">T</string>
