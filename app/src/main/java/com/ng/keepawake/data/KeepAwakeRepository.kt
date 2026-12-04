@@ -74,6 +74,12 @@ class KeepAwakeRepository(private val context: Context) {
     suspend fun setTheme(value: String) { context.keepAwakeStore.edit { it[themeKey] = value } }
     suspend fun setHaptics(value: Boolean) { context.keepAwakeStore.edit { it[hapticsKey] = value } }
     suspend fun setSchedule(enabled: Boolean, days: Int, startMinute: Int, endMinute: Int) { context.keepAwakeStore.edit { it[scheduleEnabledKey] = enabled; it[scheduleDaysKey] = days; it[scheduleStartKey] = startMinute.coerceIn(0, 1439); it[scheduleEndKey] = endMinute.coerceIn(0, 1439) } }
-    suspend fun getSchedule(): ScheduleConfig { val p = context.keepAwakeStore.data.first(); return ScheduleConfig(p[scheduleEnabledKey] ?: false, p[scheduleDaysKey] ?: 31, p[scheduleStartKey] ?: 540, p[scheduleEndKey] ?: 1020) }
+    suspend fun getSchedule(): ScheduleConfig { val p = context.keepAwakeStore.data.first(); return ScheduleConfig(p[scheduleEnabledKey] ?: false, p[scheduleDaysKey] ?: 62, p[scheduleStartKey] ?: 540, p[scheduleEndKey] ?: 1020) }
+    suspend fun setPerAppEnabled(value: Boolean) { context.keepAwakeStore.edit { it[perAppEnabledKey] = value } }
+    suspend fun isPerAppEnabled(): Boolean = context.keepAwakeStore.data.first()[perAppEnabledKey] ?: false
+    suspend fun setSelectedApps(value: Set<String>) { context.keepAwakeStore.edit { it[selectedAppsKey] = value } }
+    suspend fun getSelectedApps(): Set<String> = context.keepAwakeStore.data.first()[selectedAppsKey] ?: emptySet()
+    suspend fun hasShownWarning(): Boolean = context.keepAwakeStore.data.first()[warningShownKey] ?: false
+    suspend fun markWarningShown() { context.keepAwakeStore.edit { it[warningShownKey] = true } }
     suspend fun isEnabled(): Boolean = context.keepAwakeStore.data.first()[enabledKey] ?: false
 }
