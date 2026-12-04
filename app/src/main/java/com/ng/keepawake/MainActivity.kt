@@ -110,7 +110,6 @@ class MainActivity : ComponentActivity() {
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Paused
 
             LaunchedEffect(Unit) {
-                repository.restore()
                 showWarning = !repository.hasShownWarning()
             }
             LaunchedEffect(batteryLimit) { batteryLimitValue = batteryLimit }
