@@ -27,9 +27,11 @@ class KeepAwakeStopReceiver : BroadcastReceiver() {
                 repository.setEndAt(0L)
                 repository.setState(KeepAwakeState.Off)
                 appContext.stopService(Intent(appContext, KeepAwakeService::class.java))
-                appContext.getSystemService(NotificationManager::class.java)
-                    .cancel(KeepAwakeNotification.NOTIFICATION_ID)
-                KeepAwakeTileService.requestRefresh(appContext)
+                try {
+                    appContext.getSystemService(NotificationManager::class.java)
+                        .cancel(KeepAwakeNotification.NOTIFICATION_ID)
+                } catch (_: RuntimeException) { }
+                try { KeepAwakeTileService.requestRefresh(appContext) } catch (_: RuntimeException) { }
                 try { KeepAwakeWidgetUpdater.update(appContext) } catch (_: Exception) { }
             } finally {
                 pending.finish()
