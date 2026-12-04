@@ -47,6 +47,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <receiver android:name=".service.KeepAwakeStopReceiver" android:exported="false" />
         <receiver android:name=".schedule.ScheduleReceiver" android:exported="false">
             <intent-filter><action android:name="com.ng.keepawake.action.SCHEDULE_RECHECK" /></intent-filter>
         </receiver>
