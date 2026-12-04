@@ -2,6 +2,9 @@ package com.ng.keepawake.service
 
 import android.app.Service
 import android.app.NotificationManager
+import android.app.AppOpsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,6 +17,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -40,6 +44,8 @@ class KeepAwakeService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var limited = false
     private var receiverRegistered = false
+    private var lastUsageQuery = System.currentTimeMillis() - 10_000L
+    private var lastForegroundPackage: String? = null
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -63,6 +69,7 @@ class KeepAwakeService : Service() {
             if (intent?.action == KeepAwakeIntents.ACTION_START || intent?.action == KeepAwakeIntents.ACTION_UPDATE || repository.isEnabled()) {
                 repository.setState(KeepAwakeState.On)
                 startEngine()
+                updatePerAppPolling()
             } else stopSelf(startId)
         }
         return START_STICKY
@@ -94,6 +101,52 @@ class KeepAwakeService : Service() {
             val repo = (application as NgKeepAwakeApp).repository
             repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
             notifyState()
+        }
+    }
+
+    private fun updatePerAppPolling() {
+        handler.removeCallbacks(perAppPoll)
+        scope.launch {
+            if ((application as NgKeepAwakeApp).repository.isPerAppEnabled()) {
+                lastUsageQuery = System.currentTimeMillis() - 10_000L
+                handler.postDelayed(perAppPoll, 2_000L)
+            }
+        }
+    }
+
+    private val perAppPoll = object : Runnable {
+        override fun run() {
+            scope.launch {
+                val repo = (application as NgKeepAwakeApp).repository
+                if (!repo.isEnabled() || !repo.isPerAppEnabled()) return@launch
+                val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+                val allowed = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName) == AppOpsManager.MODE_ALLOWED
+                if (!allowed) {
+                    if (repo.state.value == KeepAwakeState.On || repo.state.value == KeepAwakeState.Limited) pauseEngine()
+                } else {
+                    try {
+                        val now = System.currentTimeMillis()
+                        val usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+                        val events = usage.queryEvents(lastUsageQuery, now)
+                        val event = UsageEvents.Event()
+                        while (events.hasNextEvent()) {
+                            events.getNextEvent(event)
+                            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
+                                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                                lastForegroundPackage = event.packageName
+                            }
+                        }
+                        lastUsageQuery = now
+                        val selected = repo.getSelectedApps()
+                        val foregroundAllowed = lastForegroundPackage in selected
+                        if (!foregroundAllowed && (repo.state.value == KeepAwakeState.On || repo.state.value == KeepAwakeState.Limited)) pauseEngine()
+                        else if (foregroundAllowed && repo.state.value == KeepAwakeState.Paused) startEngine()
+                    } catch (_: SecurityException) {
+                        if (repo.state.value != KeepAwakeState.Paused) pauseEngine()
+                    }
+                }
+            }
+            handler.postDelayed(this, 2_000L)
         }
     }
 
@@ -171,6 +224,7 @@ class KeepAwakeService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(timerCheck)
+        handler.removeCallbacks(perAppPoll)
         if (receiverRegistered) try { unregisterReceiver(batteryReceiver) } catch (_: IllegalArgumentException) { }
         releaseResources(); scope.cancel(); super.onDestroy()
     }
