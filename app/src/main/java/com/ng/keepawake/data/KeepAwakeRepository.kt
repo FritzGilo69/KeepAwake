@@ -32,6 +32,7 @@ class KeepAwakeRepository(private val context: Context) {
     private val perAppEnabledKey = booleanPreferencesKey("per_app_enabled")
     private val selectedAppsKey = stringSetPreferencesKey("selected_apps")
     private val warningShownKey = booleanPreferencesKey("warning_shown")
+    private val scheduledSessionKey = booleanPreferencesKey("scheduled_session")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
@@ -61,6 +62,7 @@ class KeepAwakeRepository(private val context: Context) {
                 it[enabledKey] = false
                 it[stateKey] = if (stored == KeepAwakeState.Error) KeepAwakeState.Error.ordinal else KeepAwakeState.Off.ordinal
                 it[endAtKey] = 0L
+                it[scheduledSessionKey] = false
             }
             _state.value = if (stored == KeepAwakeState.Error) KeepAwakeState.Error else KeepAwakeState.Off
         } else {
@@ -73,6 +75,7 @@ class KeepAwakeRepository(private val context: Context) {
         context.keepAwakeStore.edit {
             it[enabledKey] = value != KeepAwakeState.Off && value != KeepAwakeState.Error
             it[stateKey] = value.ordinal
+            if (value == KeepAwakeState.Off || value == KeepAwakeState.Error) it[scheduledSessionKey] = false
         }
     }
 
@@ -95,4 +98,6 @@ class KeepAwakeRepository(private val context: Context) {
     suspend fun hasShownWarning(): Boolean = context.keepAwakeStore.data.first()[warningShownKey] ?: false
     suspend fun markWarningShown() { context.keepAwakeStore.edit { it[warningShownKey] = true } }
     suspend fun isEnabled(): Boolean = context.keepAwakeStore.data.first()[enabledKey] ?: false
+    suspend fun setScheduledSession(value: Boolean) { context.keepAwakeStore.edit { it[scheduledSessionKey] = value } }
+    suspend fun isScheduledSession(): Boolean = context.keepAwakeStore.data.first()[scheduledSessionKey] ?: false
 }
