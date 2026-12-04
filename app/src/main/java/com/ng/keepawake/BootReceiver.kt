@@ -36,6 +36,8 @@ class BootReceiver : BroadcastReceiver() {
                             context, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
                         )
                     } catch (_: RuntimeException) {
+                        repo.setState(com.ng.keepawake.data.KeepAwakeState.Error)
+                        repo.setEndAt(0L)
                         showResumeNotification(context)
                     }
                 }
