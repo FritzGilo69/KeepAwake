@@ -24,12 +24,21 @@ import com.ng.keepawake.service.KeepAwakeService
 
 class NgKeepAwakeWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: android.content.Context, id: GlanceId) {
-        val active = (context.applicationContext as NgKeepAwakeApp).repository.isEnabled()
+        val repository = (context.applicationContext as NgKeepAwakeApp).repository
+        repository.restore()
+        val active = repository.isEnabled()
+        val status = when (repository.state.value) {
+            com.ng.keepawake.data.KeepAwakeState.On -> R.string.status_on
+            com.ng.keepawake.data.KeepAwakeState.Limited -> R.string.status_limited
+            com.ng.keepawake.data.KeepAwakeState.Paused -> R.string.status_paused
+            com.ng.keepawake.data.KeepAwakeState.Error -> R.string.status_error
+            com.ng.keepawake.data.KeepAwakeState.Off -> R.string.status_off
+        }
         provideContent {
             GlanceTheme {
                 Column(modifier = GlanceModifier.fillMaxWidth().padding(12.dp)) {
                     Text(context.getString(R.string.app_name))
-                    Text(context.getString(if (active) R.string.status_on else R.string.status_off))
+                    Text(context.getString(status))
                     Button(
                         text = context.getString(if (active) R.string.action_turn_off else R.string.widget_turn_on),
                         onClick = actionRunCallback<ToggleKeepAwakeAction>()
