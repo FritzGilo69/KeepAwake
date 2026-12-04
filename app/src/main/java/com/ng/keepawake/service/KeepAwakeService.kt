@@ -36,6 +36,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
@@ -96,14 +97,18 @@ class KeepAwakeService : Service() {
         limited = !Settings.canDrawOverlays(this)
         if (!limited) {
             try {
-                val wm = getSystemService(WINDOW_SERVICE) as WindowManager
-                val params = LayoutParams(
-                    1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                    PixelFormat.TRANSLUCENT
-                ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = if (dimScreen) 0.05f else -1f }
-                overlayParams = params
-                overlay = View(this).also { wm.addView(it, params) }
+                withContext(Dispatchers.Main) {
+                    val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+                    val params = LayoutParams(
+                        1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                        PixelFormat.TRANSLUCENT
+                    ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = if (dimScreen) 0.05f else -1f }
+                    val view = View(this@KeepAwakeService)
+                    wm.addView(view, params)
+                    overlayParams = params
+                    overlay = view
+                }
             } catch (_: RuntimeException) { limited = true; overlay = null }
         }
         if (limited) {
@@ -273,7 +278,11 @@ class KeepAwakeService : Service() {
         }
     }
 
-    private fun releaseResources() {
+    private suspend fun releaseResources() {
+        withContext(Dispatchers.Main) { releaseResourcesNow() }
+    }
+
+    private fun releaseResourcesNow() {
         handler.removeCallbacks(renewWakeLock)
         overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: RuntimeException) { } }
         overlay = null
@@ -287,7 +296,7 @@ class KeepAwakeService : Service() {
         handler.removeCallbacks(timerCheck)
         handler.removeCallbacks(perAppPoll)
         if (receiverRegistered) try { unregisterReceiver(batteryReceiver) } catch (_: IllegalArgumentException) { }
-        releaseResources(); scope.cancel(); super.onDestroy()
+        releaseResourcesNow(); scope.cancel(); super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
 
