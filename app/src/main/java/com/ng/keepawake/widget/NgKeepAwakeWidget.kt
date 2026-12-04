@@ -13,7 +13,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.padding
 import androidx.glance.Button
 import androidx.glance.text.Text
-import androidx.glance.material3.GlanceTheme
+import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.layout.fillMaxWidth
 import androidx.compose.ui.unit.dp
