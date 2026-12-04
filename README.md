@@ -3,7 +3,7 @@
 NG_KeepAwake is a native Android screen-awake utility. Its primary control is available in the app and Quick Settings; it also provides an ongoing notification and a home-screen widget.
 
 ## Features
-- Invisible 1×1 application overlay using `FLAG_KEEP_SCREEN_ON`; if overlay access is unavailable, a bounded screen wake lock is renewed while active and the UI reports Overlay access is required for the full keep-awake engine; no automatic Limited fallback is started.nd service with Android 14+ special-use declaration.
+- Invisible 1×1 application overlay using `FLAG_KEEP_SCREEN_ON`; overlay access is required before a session can start.
 - Quick Settings tile, persistent notification, and Glance home-screen widget.
 - Auto-off timer presets and custom duration; charging-only mode and low-battery auto-off.
 - Optional weekly schedule with exact-alarm or inexact fallback.
@@ -31,16 +31,16 @@ For a release build, copy `keystore.properties.example` to `keystore.properties`
 Enable installing apps from the source used to open the APK, then install `app-debug.apk` and launch NG_KeepAwake. Alternatively run `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Grant only the optional permissions you want to use.
 
 ## Permissions and why
-- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Overlay access is required for the full keep-awake engine; no automatic Limited fallback is started.ness dimming is available on the overlay path only; the fallback does not change system brightness or request WRITE_SETTINGS.
+- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): required for the invisible 1×1 non-touchable keep-screen-on overlay. The app does not silently switch to a less reliable wake-lock mode.
 - **Foreground service / special use**: allows the persistent user-started session to continue while the app is not foregrounded.
 - **Notifications** (`POST_NOTIFICATIONS`, Android 13+): ongoing status, turn-off action, timer status and boot-resume notice. Denial does not stop the service.
 - **Usage Access**: only for optional per-app mode to determine which selected app is foreground.
 - **Schedule exact alarms**: optional precise schedule transitions; when unavailable, Android inexact alarms are used and may be delayed.
 - **Battery optimization exemption**: optional OEM reliability aid; it can increase background battery use.
-- **Wake lock**: only used as fallback when overlay permission is missing.
+- **Wake lock**: not used by the current engine; the `WAKE_LOCK` permission remains only for compatibility with older versions and can be removed after confirming no migration dependency.
 - **Boot completed**: restores schedule and attempts session restoration after reboot.
 
-All user-granted special/runtime permissions are optional. Android automatically grants the normal manifest permissions needed for the foreground service, wake-lock fallback, and boot receiver. The app explains each user-granted permission before requesting it or opening its settings page. No internet permission is declared.
+All user-granted special/runtime permissions are optional except overlay access, which is required to start a session. Android automatically grants the normal manifest permissions needed for the foreground service and boot receiver. The app explains each user-granted special permission before opening its settings page. No internet permission is declared.
 
 ## Battery, screen-off and calls
 Keeping the display awake increases battery consumption. Dim mode reduces brightness but cannot eliminate AMOLED burn-in. A one-time warning is shown on first launch. In system battery-saver mode and during phone-call audio modes, the overlay automatically dims; the app does not disable battery saver or request phone-state access. It does not use wake-up flags, fight the physical power button, or bypass keyguard; manual screen-off, lock screen, and the proximity sensor remain system-controlled. Doze is not disabled or bypassed: schedule alarms use `setAndAllowWhileIdle` when exact-alarm access is unavailable, and Android may delay inexact events. The foreground session continues under normal Android foreground-service rules. OEM thermal/background restrictions may still limit behavior.
