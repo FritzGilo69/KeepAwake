@@ -126,16 +126,22 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         CenterAlignedTopAppBar(title = { Text(getString(R.string.app_name)) })
-                        Text(
-                            when (state) {
-                                KeepAwakeState.On -> getString(R.string.status_on)
-                                KeepAwakeState.Limited -> getString(R.string.status_limited)
-                                KeepAwakeState.Paused -> getString(R.string.status_paused)
-                                KeepAwakeState.Error -> getString(R.string.status_error)
-                                KeepAwakeState.Off -> getString(R.string.status_off)
-                            },
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        if (state == KeepAwakeState.Limited) {
+                            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
+                                Text(getString(R.string.status_limited), modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                            }
+                        } else {
+                            Text(
+                                when (state) {
+                                    KeepAwakeState.On -> getString(R.string.status_on)
+                                    KeepAwakeState.Paused -> getString(R.string.status_paused)
+                                    KeepAwakeState.Error -> getString(R.string.status_error)
+                                    KeepAwakeState.Off -> getString(R.string.status_off)
+                                    KeepAwakeState.Limited -> getString(R.string.status_limited)
+                                },
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.turn_on), modifier = Modifier.weight(1f))
                             Switch(checked = active, modifier = Modifier.semantics { contentDescription = getString(R.string.turn_on) }, onCheckedChange = { enabled ->
