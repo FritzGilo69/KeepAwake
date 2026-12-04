@@ -14,7 +14,7 @@ NG_KeepAwake is a native Android screen-awake utility. Its primary control is av
 - No network permission, ads, or analytics.
 
 ## Build
-Requirements: Android SDK Platform 35, Build Tools 35.0.0, JDK 17, Gradle wrapper (Gradle 9.6.0).
+Requirements: Android SDK Platform 35, Build Tools 36.0.0, JDK 17, Gradle wrapper (Gradle 9.6.0). App configuration is minSdk 26, compileSdk 35, targetSdk 35.
 
 ```bash
 cp local.properties.example local.properties
@@ -29,7 +29,7 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 For a release build, copy `keystore.properties.example` to `keystore.properties`, fill in a locally managed keystore path and credentials, then run `./gradlew assembleRelease`. The real properties file and keystore formats are git-ignored; no signing secrets belong in source control.
 
 ## Install
-Enable installing apps from the source used to open the APK, install `app-debug.apk`, launch NG_KeepAwake, and grant only the optional permissions you want to use.
+Enable installing apps from the source used to open the APK, then install `app-debug.apk` and launch NG_KeepAwake. Alternatively run `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Grant only the optional permissions you want to use.
 
 ## Permissions and why
 - **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Limited mode. Brightness dimming is available on the overlay path only; the fallback does not change system brightness or request WRITE_SETTINGS.
