@@ -32,7 +32,8 @@ class KeepAwakeTileService : TileService() {
             // DataStore is the source of truth even when Android has killed our process.
             repository.restore()
             val enabled = repository.isEnabled()
-            if (enabled) {
+            val serviceRunning = KeepAwakeService.isRunning(this@KeepAwakeTileService)
+            if (enabled && serviceRunning) {
                 sendBroadcast(Intent(this@KeepAwakeTileService, KeepAwakeStopReceiver::class.java))
                 qsTile?.state = Tile.STATE_INACTIVE
                 qsTile?.updateTile()
@@ -88,15 +89,16 @@ class KeepAwakeTileService : TileService() {
             val repository = (application as NgKeepAwakeApp).repository
             repository.restore()
             val enabled = repository.isEnabled()
+            val serviceRunning = KeepAwakeService.isRunning(this@KeepAwakeTileService)
             val overlayAllowed = Settings.canDrawOverlays(this@KeepAwakeTileService)
             tile.state = when {
-                !overlayAllowed && !enabled -> Tile.STATE_UNAVAILABLE
-                enabled -> Tile.STATE_ACTIVE
+                !overlayAllowed && !(enabled && serviceRunning) -> Tile.STATE_UNAVAILABLE
+                enabled && serviceRunning -> Tile.STATE_ACTIVE
                 else -> Tile.STATE_INACTIVE
             }
             if (Build.VERSION.SDK_INT >= 29) {
                 tile.subtitle = when {
-                    enabled -> getString(R.string.tile_on)
+                    enabled && serviceRunning -> getString(R.string.tile_on)
                     !overlayAllowed -> getString(R.string.tile_permission_required)
                     else -> getString(R.string.tile_off)
                 }
