@@ -26,6 +26,8 @@ cp local.properties.example local.properties
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
+For a release build, copy `keystore.properties.example` to `keystore.properties`, fill in a locally managed keystore path and credentials, then run `./gradlew assembleRelease`. The real properties file and keystore formats are git-ignored; no signing secrets belong in source control.
+
 ## Install
 Enable installing apps from the source used to open the APK, install `app-debug.apk`, launch NG_KeepAwake, and grant only the optional permissions you want to use.
 
