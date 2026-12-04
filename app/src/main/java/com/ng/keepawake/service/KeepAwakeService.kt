@@ -49,7 +49,6 @@ class KeepAwakeService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var overlay: View? = null
     private var overlayParams: LayoutParams? = null
-    private var wakeLock: PowerManager.WakeLock? = null
     private var limited = false
     private var overlayPermissionGranted = false
     private var receiverRegistered = false
@@ -74,7 +73,12 @@ class KeepAwakeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == KeepAwakeIntents.ACTION_STOP) { stopEngine(); return START_NOT_STICKY }
-        startForegroundCompat(KeepAwakeNotification.build(this, false))
+        try {
+            startForegroundCompat(KeepAwakeNotification.build(this, false))
+        } catch (_: RuntimeException) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         scope.launch {
             val repository = (application as NgKeepAwakeApp).repository
             if (intent?.action == KeepAwakeIntents.ACTION_START || intent?.action == KeepAwakeIntents.ACTION_UPDATE || repository.isEnabled()) {
@@ -93,39 +97,50 @@ class KeepAwakeService : Service() {
 
     private suspend fun startEngine() {
         engineMutex.withLock {
-        releaseResources()
-        val power = getSystemService(PowerManager::class.java)
-        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val dimScreen = (application as NgKeepAwakeApp).repository.isDim() || power.isPowerSaveMode || audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
-        overlayPermissionGranted = Settings.canDrawOverlays(this)
-        limited = !overlayPermissionGranted
-        if (!limited) {
+            releaseResources()
+            val repo = (application as NgKeepAwakeApp).repository
+            if (!Settings.canDrawOverlays(this)) {
+                // Overlay permission is required for the supported keep-awake mode.
+                // Never silently report success while running a weaker fallback.
+                failEngineLocked()
+                return
+            }
+
             try {
+                val power = getSystemService(PowerManager::class.java)
+                val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val dimScreen = repo.isDim() || power.isPowerSaveMode ||
+                    audio.mode == AudioManager.MODE_IN_CALL ||
+                    audio.mode == AudioManager.MODE_IN_COMMUNICATION
                 withContext(Dispatchers.Main) {
                     val wm = getSystemService(WINDOW_SERVICE) as WindowManager
                     val params = LayoutParams(
                         1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                        LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or
+                            LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
                         PixelFormat.TRANSLUCENT
-                    ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = if (dimScreen) 0.05f else -1f }
+                    ).apply {
+                        gravity = Gravity.TOP or Gravity.START
+                        x = 0
+                        y = 0
+                        screenBrightness = if (dimScreen) 0.05f else -1f
+                    }
                     val view = View(this@KeepAwakeService)
                     wm.addView(view, params)
                     overlayParams = params
                     overlay = view
                 }
-            } catch (_: RuntimeException) { limited = true; overlay = null }
-        }
-        if (limited) {
-            try {
-                acquireFallbackWakeLock()
-            } catch (_: RuntimeException) {
+                overlayPermissionGranted = true
+                limited = false
+                repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(true)))
+                notifyState()
+            } catch (_: SecurityException) {
                 failEngineLocked()
-                return
+            } catch (_: WindowManager.BadTokenException) {
+                failEngineLocked()
+            } catch (_: IllegalArgumentException) {
+                failEngineLocked()
             }
-        }
-        val repo = (application as NgKeepAwakeApp).repository
-        repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
-        notifyState()
         }
     }
 
@@ -256,29 +271,6 @@ class KeepAwakeService : Service() {
         }
     }
 
-    private fun acquireFallbackWakeLock() {
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        val lock = wakeLock ?: pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "NG_KeepAwake:Fallback").also {
-            it.setReferenceCounted(false)
-            wakeLock = it
-        }
-        if (lock.isHeld) lock.release()
-        lock.acquire(FALLBACK_TIMEOUT_MS)
-        handler.removeCallbacks(renewWakeLock)
-        handler.postDelayed(renewWakeLock, RENEW_INTERVAL_MS)
-    }
-
-    private val renewWakeLock = object : Runnable {
-        override fun run() {
-            if (limited) {
-                try { acquireFallbackWakeLock() }
-                catch (_: RuntimeException) {
-                    scope.launch { engineMutex.withLock { failEngineLocked() } }
-                }
-            }
-        }
-    }
-
     private suspend fun notifyState() {
         val repo = (application as NgKeepAwakeApp).repository
         if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -313,12 +305,9 @@ class KeepAwakeService : Service() {
     }
 
     private fun releaseResourcesNow() {
-        handler.removeCallbacks(renewWakeLock)
         overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: RuntimeException) { } }
         overlay = null
         overlayParams = null
-        wakeLock?.let { if (it.isHeld) it.release() }
-        wakeLock = null
         limited = false
     }
 
@@ -331,7 +320,5 @@ class KeepAwakeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        private const val FALLBACK_TIMEOUT_MS = 10 * 60 * 1000L
-        private const val RENEW_INTERVAL_MS = 8 * 60 * 1000L
     }
 }
