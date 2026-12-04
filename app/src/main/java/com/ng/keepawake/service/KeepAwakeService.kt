@@ -91,7 +91,8 @@ class KeepAwakeService : Service() {
         else startForeground(KeepAwakeNotification.NOTIFICATION_ID, notification)
     }
 
-    private suspend fun startEngine() = engineMutex.withLock {
+    private suspend fun startEngine() {
+        engineMutex.withLock {
         releaseResources()
         val power = getSystemService(PowerManager::class.java)
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -132,6 +133,7 @@ class KeepAwakeService : Service() {
         val repo = (application as NgKeepAwakeApp).repository
         repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
         notifyState()
+        }
     }
 
     private fun updatePerAppPolling() {
