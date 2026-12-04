@@ -2,4 +2,15 @@
     <string name="app_name">NG_KeepAwake</string>
     <string name="app_description">Keep your display awake when you need it.</string>
     <string name="launcher_icon_description">NG_KeepAwake</string>
+    <string name="notification_channel">NG_KeepAwake status</string>
+    <string name="notification_active">Screen is being kept awake</string>
+    <string name="notification_limited">Limited mode — overlay access unavailable</string>
+    <string name="action_turn_off">Turn off</string>
+    <string name="status_off">Off</string>
+    <string name="status_on">On</string>
+    <string name="status_limited">Limited mode</string>
+    <string name="turn_on">Keep screen awake</string>
+    <string name="turn_off">Stop keeping awake</string>
+    <string name="overlay_explanation">Allow display-over-other-apps access for the preferred invisible 1×1 keep-screen-on window. If you decline, a time-limited wake lock is used instead.</string>
+    <string name="allow_overlay">Allow overlay access</string>
 </resources>
