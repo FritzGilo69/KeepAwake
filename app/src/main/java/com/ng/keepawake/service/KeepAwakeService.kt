@@ -46,6 +46,7 @@ class KeepAwakeService : Service() {
     private var receiverRegistered = false
     private var lastUsageQuery = System.currentTimeMillis() - 10_000L
     private var lastForegroundPackage: String? = null
+    private var isCurrentlyCharging = true
     private var lastNotifiedMinute: Long = -1L
 
     private val batteryReceiver = object : BroadcastReceiver() {
@@ -70,6 +71,7 @@ class KeepAwakeService : Service() {
             if (intent?.action == KeepAwakeIntents.ACTION_START || intent?.action == KeepAwakeIntents.ACTION_UPDATE || repository.isEnabled()) {
                 repository.setState(KeepAwakeState.On)
                 startEngine()
+                registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::handleBattery)
                 updatePerAppPolling()
             } else stopSelf(startId)
         }
@@ -145,7 +147,7 @@ class KeepAwakeService : Service() {
                         val selected = repo.getSelectedApps()
                         val foregroundAllowed = lastForegroundPackage?.let { it in selected } == true
                         if (!foregroundAllowed && (repo.state.value == KeepAwakeState.On || repo.state.value == KeepAwakeState.Limited)) pauseEngine()
-                        else if (foregroundAllowed && repo.state.value == KeepAwakeState.Paused) startEngine()
+                        else if (foregroundAllowed && repo.state.value == KeepAwakeState.Paused && (!repo.isChargingOnly() || isCurrentlyCharging)) startEngine()
                     } catch (_: SecurityException) {
                         if (repo.state.value != KeepAwakeState.Paused) pauseEngine()
                     }
@@ -162,6 +164,7 @@ class KeepAwakeService : Service() {
         val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         val charging = plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        isCurrentlyCharging = charging
         scope.launch {
             val repo = (application as NgKeepAwakeApp).repository
             val threshold = repo.getBatteryThreshold()
