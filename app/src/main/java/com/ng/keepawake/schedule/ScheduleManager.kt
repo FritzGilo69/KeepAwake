@@ -8,8 +8,6 @@ import android.os.Build
 import android.provider.Settings
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.ScheduleConfig
-import com.ng.keepawake.schedule.ScheduleSessionDecision
-import com.ng.keepawake.schedule.ScheduleSessionPolicy
 
 object ScheduleManager {
     const val ACTION_RECHECK = "com.ng.keepawake.action.SCHEDULE_RECHECK"
