@@ -14,6 +14,10 @@ object BatteryPolicy {
 
     fun shouldPause(chargingOnly: Boolean, isCharging: Boolean): Boolean =
         chargingOnly && !isCharging
+
+    /** Per-app mode may resume a paused session after its next foreground-app poll. */
+    fun shouldRemainPaused(chargingOnly: Boolean, isCharging: Boolean, perAppEnabled: Boolean): Boolean =
+        shouldPause(chargingOnly, isCharging) || perAppEnabled
 }
 
 sealed interface KeepAwakeEvent {
