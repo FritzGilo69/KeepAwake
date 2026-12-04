@@ -24,6 +24,10 @@ class KeepAwakeRepository(private val context: Context) {
     private val dimKey = booleanPreferencesKey("dim")
     private val themeKey = androidx.datastore.preferences.core.stringPreferencesKey("theme")
     private val hapticsKey = booleanPreferencesKey("haptics")
+    private val scheduleEnabledKey = booleanPreferencesKey("schedule_enabled")
+    private val scheduleDaysKey = intPreferencesKey("schedule_days")
+    private val scheduleStartKey = intPreferencesKey("schedule_start")
+    private val scheduleEndKey = intPreferencesKey("schedule_end")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
@@ -33,6 +37,10 @@ class KeepAwakeRepository(private val context: Context) {
     val dim: Flow<Boolean> = context.keepAwakeStore.data.map { it[dimKey] ?: false }
     val theme: Flow<String> = context.keepAwakeStore.data.map { it[themeKey] ?: "system" }
     val haptics: Flow<Boolean> = context.keepAwakeStore.data.map { it[hapticsKey] ?: true }
+    val scheduleEnabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[scheduleEnabledKey] ?: false }
+    val scheduleDays: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleDaysKey] ?: 31 }
+    val scheduleStart: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleStartKey] ?: 540 }
+    val scheduleEnd: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleEndKey] ?: 1020 }
 
     suspend fun restore() {
         val prefs = context.keepAwakeStore.data.first()
@@ -59,5 +67,7 @@ class KeepAwakeRepository(private val context: Context) {
     suspend fun isDim(): Boolean = context.keepAwakeStore.data.first()[dimKey] ?: false
     suspend fun setTheme(value: String) { context.keepAwakeStore.edit { it[themeKey] = value } }
     suspend fun setHaptics(value: Boolean) { context.keepAwakeStore.edit { it[hapticsKey] = value } }
+    suspend fun setSchedule(enabled: Boolean, days: Int, startMinute: Int, endMinute: Int) { context.keepAwakeStore.edit { it[scheduleEnabledKey] = enabled; it[scheduleDaysKey] = days; it[scheduleStartKey] = startMinute.coerceIn(0, 1439); it[scheduleEndKey] = endMinute.coerceIn(0, 1439) } }
+    suspend fun getSchedule(): ScheduleConfig { val p = context.keepAwakeStore.data.first(); return ScheduleConfig(p[scheduleEnabledKey] ?: false, p[scheduleDaysKey] ?: 31, p[scheduleStartKey] ?: 540, p[scheduleEndKey] ?: 1020) }
     suspend fun isEnabled(): Boolean = context.keepAwakeStore.data.first()[enabledKey] ?: false
 }
