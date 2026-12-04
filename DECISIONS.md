@@ -68,4 +68,7 @@
 - Failed foreground-service starts clear persisted enabled/timer state. Scheduled starts are skipped when overlay access is absent.
 - Per-app mode now clears the tracked foreground package on activity pause/background events; unit tests cover foreground transitions.
 - Weekly alarms are re-applied after app replacement.
+- Schedule sessions carry a persisted ownership marker. Schedule start/end and disabling automation may change only schedule-owned sessions; a manual session and its timer take precedence across schedule boundaries.
+- Sticky service restarts restore the persisted state before rebuilding the overlay. A Paused session remains paused, and charging-only mode is checked before an overlay is created.
+- Boot, schedule, and stop receivers contain asynchronous failures and always finish their goAsync token; optional widget/tile refresh cannot invalidate a stopped session.
 - The unused WAKE_LOCK permission was removed. Remaining device/OEM behavior and the original device-specific crash signature still require real-device Logcat and interaction testing.
