@@ -38,7 +38,7 @@ class KeepAwakeRepository(private val context: Context) {
     val theme: Flow<String> = context.keepAwakeStore.data.map { it[themeKey] ?: "system" }
     val haptics: Flow<Boolean> = context.keepAwakeStore.data.map { it[hapticsKey] ?: true }
     val scheduleEnabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[scheduleEnabledKey] ?: false }
-    val scheduleDays: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleDaysKey] ?: 31 }
+    val scheduleDays: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleDaysKey] ?: 62 }
     val scheduleStart: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleStartKey] ?: 540 }
     val scheduleEnd: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleEndKey] ?: 1020 }
 
