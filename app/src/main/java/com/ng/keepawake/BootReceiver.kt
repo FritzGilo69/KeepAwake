@@ -1,5 +1,7 @@
 package com.ng.keepawake
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -47,6 +49,7 @@ class BootReceiver : BroadcastReceiver() {
 
     companion object {
         fun showResumeNotification(context: Context) {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val manager = context.getSystemService(NotificationManager::class.java)
             val channel = "ng_keep_awake_resume"
             manager.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT))
