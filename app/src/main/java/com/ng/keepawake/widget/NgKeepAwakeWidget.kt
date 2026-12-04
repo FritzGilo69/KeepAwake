@@ -11,12 +11,12 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Column
 import androidx.glance.layout.padding
-import androidx.glance.material3.Button
+import androidx.glance.Button
 import androidx.glance.text.Text
 import androidx.glance.material3.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.unit.dp
+import androidx.compose.ui.unit.dp
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.R
 import com.ng.keepawake.service.KeepAwakeIntents
