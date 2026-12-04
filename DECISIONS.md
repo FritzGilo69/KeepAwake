@@ -20,7 +20,7 @@
 
 ## Platform constraints
 - Android 14+ special-use FGS subtype property; Android 15 boot FGS restrictions.
-- Exact alarms optional; inexact fallback.
+- Exact alarms optional; inexact fallback. Schedule alarms use `setAndAllowWhileIdle` so Doze can deliver permitted idle alarms; no attempt is made to disable Doze.
 - Overlay, Usage Access, notification permission, exact alarms and battery optimization exemption are optional.
 - Wake lock can increase battery drain; dimming does not eliminate burn-in risk.
 
