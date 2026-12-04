@@ -21,4 +21,24 @@
     <string name="timer_custom">Custom minutes: %1$d</string>
     <string name="charging_only">Only while charging</string>
     <string name="battery_limit">Turn off at battery %1$d%% (0 disables)</string>
+    <string name="timer_15m">15 min</string>
+    <string name="timer_30m">30 min</string>
+    <string name="timer_1h">1 hour</string>
+    <string name="timer_2h">2 hours</string>
+    <string name="timer_4h">4 hours</string>
+    <string name="dim_mode">Dim display (reduce burn-in and power)</string>
+    <string name="haptics">Haptic feedback</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="notification_permission_explanation">Notifications let Android show the ongoing control and timer. Denial does not stop the keep-awake service.</string>
+    <string name="allow_notifications">Allow notifications</string>
+    <string name="optional_permissions_title">Optional permissions</string>
+    <string name="usage_access_explanation">Usage Access is only needed for optional per-app mode, which checks which app is in the foreground. It can increase battery use.</string>
+    <string name="usage_access">Open Usage Access settings</string>
+    <string name="exact_alarm_explanation">Exact alarms make schedules start on time. If access is denied, schedules use inexact alarms.</string>
+    <string name="exact_alarm_access">Allow exact alarms</string>
+    <string name="battery_optimization_explanation">Some manufacturers stop background services. Battery optimization exemption may improve reliability but increases background battery use.</string>
+    <string name="battery_optimization">Battery optimization settings</string>
 </resources>
