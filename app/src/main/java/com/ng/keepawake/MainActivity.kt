@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by repository.state.collectAsState()
+            val endAt by repository.endAt.collectAsState(initial = 0L)
             val chargingOnly by repository.chargingOnly.collectAsState(initial = false)
             val batteryLimit by repository.batteryThreshold.collectAsState(initial = 0)
             val dim by repository.dim.collectAsState(initial = false)
@@ -123,6 +124,13 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(Unit) {
                 showWarning = !repository.hasShownWarning()
+            }
+            LaunchedEffect(endAt) {
+                val remaining = if (endAt > System.currentTimeMillis()) {
+                    ((endAt - System.currentTimeMillis() + 59_999L) / 60_000L).toInt()
+                } else 0
+                durationMinutes = remaining
+                if (remaining > 0) customMinutes = remaining.coerceIn(5, 480)
             }
             LaunchedEffect(batteryLimit) { batteryLimitValue = batteryLimit }
             LaunchedEffect(scheduleStart) { scheduleStartValue = scheduleStart }
