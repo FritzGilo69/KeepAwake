@@ -27,12 +27,16 @@ class NgKeepAwakeWidget : GlanceAppWidget() {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
         repository.restore()
         val active = repository.isEnabled() && KeepAwakeService.isRunning(context)
-        val status = when (repository.state.value) {
+        val serviceRunning = KeepAwakeService.isRunning(context)
+        val status = when {
+            repository.isEnabled() && !serviceRunning -> R.string.status_error
+            else -> when (repository.state.value) {
             com.ng.keepawake.data.KeepAwakeState.On -> R.string.status_on
             com.ng.keepawake.data.KeepAwakeState.Limited -> R.string.status_limited
             com.ng.keepawake.data.KeepAwakeState.Paused -> R.string.status_paused
             com.ng.keepawake.data.KeepAwakeState.Error -> R.string.status_error
             com.ng.keepawake.data.KeepAwakeState.Off -> R.string.status_off
+            }
         }
         provideContent {
             GlanceTheme {
@@ -56,10 +60,15 @@ class ToggleKeepAwakeAction : ActionCallback {
         if (active) {
             context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
         } else if (android.provider.Settings.canDrawOverlays(context)) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
-            )
+            try {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
+                )
+            } catch (_: RuntimeException) {
+                repo.setState(com.ng.keepawake.data.KeepAwakeState.Error)
+                repo.setEndAt(0L)
+            }
         } else {
             context.startActivity(Intent(context, com.ng.keepawake.MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
