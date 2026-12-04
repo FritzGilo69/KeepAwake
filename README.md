@@ -11,6 +11,7 @@ NG_KeepAwake is a native Android screen-awake utility. Its primary control is av
 - Optional dim mode, theme selection and haptics.
 - Reboot/time/time-zone schedule restoration; Android 15 boot restrictions are handled with a tap-to-resume notification where possible.
 - No network permission, ads, or analytics.
+- Live session, timer, and automation state are excluded from cloud backup and device-to-device restore so a migrated installation cannot unexpectedly reactivate the display.
 
 ## Build
 Requirements: Android SDK Platform 35, Build Tools 36.0.0, JDK 17, Gradle wrapper (Gradle 9.6.0). App configuration is minSdk 26, compileSdk 35, targetSdk 35.
