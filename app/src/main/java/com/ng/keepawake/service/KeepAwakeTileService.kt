@@ -3,6 +3,7 @@ package com.ng.keepawake.service
 import android.content.ComponentName
 import android.content.Intent
 import android.app.PendingIntent
+import android.annotation.SuppressLint
 import android.os.Build
 import android.provider.Settings
 import android.service.quicksettings.Tile
@@ -69,7 +70,7 @@ class KeepAwakeTileService : TileService() {
     }
 
 
-    private fun openMainActivity() {
+    @SuppressLint("StartActivityAndCollapseDeprecated")\n    private fun openMainActivity() {
         val intent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (Build.VERSION.SDK_INT >= 34) {
