@@ -103,8 +103,19 @@ class KeepAwakeService : Service() {
                 overlay = View(this).also { wm.addView(it, params) }
             } catch (_: RuntimeException) { limited = true; overlay = null }
         }
-        if (limited) acquireFallbackWakeLock()
-        val current = if (limited) KeepAwakeState.Limited else KeepAwakeState.On
+        if (limited) {
+            try {
+                acquireFallbackWakeLock()
+            } catch (_: RuntimeException) {
+                val repo = (application as NgKeepAwakeApp).repository
+                repo.setState(KeepAwakeState.Error)
+                getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                KeepAwakeTileService.requestRefresh(this)
+                stopSelf()
+                return
+            }
+        }
         scope.launch {
             val repo = (application as NgKeepAwakeApp).repository
             repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
