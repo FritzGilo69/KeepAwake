@@ -42,7 +42,7 @@ class KeepAwakeTileService : TileService() {
             val state = repository.state.value
             val enabled = repository.isEnabled()
             tile.state = when { state == com.ng.keepawake.data.KeepAwakeState.Error -> Tile.STATE_UNAVAILABLE; enabled -> Tile.STATE_ACTIVE; else -> Tile.STATE_INACTIVE }
-            if (Build.VERSION.SDK_INT >= 29) tile.subtitle = if (enabled) getString(com.ng.keepawake.R.string.tile_on) else getString(com.ng.keepawake.R.string.tile_off)
+            if (Build.VERSION.SDK_INT >= 29) tile.subtitle = when (state) { com.ng.keepawake.data.KeepAwakeState.Paused -> getString(com.ng.keepawake.R.string.tile_paused); com.ng.keepawake.data.KeepAwakeState.Error -> getString(com.ng.keepawake.R.string.status_error); else -> if (enabled) getString(com.ng.keepawake.R.string.tile_on) else getString(com.ng.keepawake.R.string.tile_off) }
             tile.label = getString(com.ng.keepawake.R.string.app_name)
             tile.updateTile()
         }
