@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.ng.keepawake.data.KeepAwakeState
@@ -43,6 +44,8 @@ class BootReceiver : BroadcastReceiver() {
                     }
                 }
                 ScheduleManager.applyAndSchedule(context)
+            } catch (error: Exception) {
+                android.util.Log.e("BootReceiver", "Unable to restore app or schedule state", error)
             } finally {
                 pending.finish()
                 scope.cancel()
