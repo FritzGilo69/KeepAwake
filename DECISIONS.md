@@ -25,4 +25,8 @@
 ## Implementation progress
 - Phase 0: repository inspection complete (empty repository).
 - Phase 1: Gradle Kotlin DSL, pinned wrapper 9.6.0, app module, Compose entry point, vector launcher/monochrome/status icons, adaptive and round launcher declarations, splash theme, strings and docs committed. Build not yet executed.
-- Phases 2–10: pending.
+- Phase 2: foreground service, overlay and bounded wake-lock fallback, persisted state, notification and primary Compose toggle committed.
+- Phase 3: Quick Settings tile with onStartListening refresh, state sync and Android 13+ Add Tile flow committed.
+- Phase 4: timer expiry, charging-only pause/resume, and low-battery cutoff committed.
+- Phase 5: dim brightness override, theme, haptics, and permission explanation/settings entry points committed. Notification permission is optional and requestable; denial does not block service operation.
+- Phases 6–10: pending.
