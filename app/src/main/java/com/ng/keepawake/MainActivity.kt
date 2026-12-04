@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private val overlaySettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -122,7 +125,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(getString(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                        CenterAlignedTopAppBar(title = { Text(getString(R.string.app_name)) })
                         Text(
                             when (state) {
                                 KeepAwakeState.On -> getString(R.string.status_on)
