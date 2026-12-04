@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.app.AlarmManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -48,6 +49,8 @@ import com.ng.keepawake.service.KeepAwakeIntents
 import com.ng.keepawake.service.KeepAwakeService
 import com.ng.keepawake.service.KeepAwakeTileService
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import com.ng.keepawake.schedule.ScheduleManager
 
 class MainActivity : ComponentActivity() {
     private val overlaySettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
@@ -65,6 +68,10 @@ class MainActivity : ComponentActivity() {
             val dim by repository.dim.collectAsState(initial = false)
             val theme by repository.theme.collectAsState(initial = "system")
             val haptics by repository.haptics.collectAsState(initial = true)
+            val scheduleEnabled by repository.scheduleEnabled.collectAsState(initial = false)
+            val scheduleDays by repository.scheduleDays.collectAsState(initial = 62)
+            val scheduleStart by repository.scheduleStart.collectAsState(initial = 540)
+            val scheduleEnd by repository.scheduleEnd.collectAsState(initial = 1020)
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
@@ -148,6 +155,44 @@ class MainActivity : ComponentActivity() {
                             Button(onClick = { lifecycleScope.launch { repository.setTheme("light") } }) { Text(getString(R.string.theme_light)) }
                             Button(onClick = { lifecycleScope.launch { repository.setTheme("dark") } }) { Text(getString(R.string.theme_dark)) }
                         }
+                        Text(getString(R.string.schedule_title), style = MaterialTheme.typography.titleMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(getString(R.string.schedule_enabled), modifier = Modifier.weight(1f))
+                            Switch(checked = scheduleEnabled, onCheckedChange = { value ->
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    repository.setSchedule(value, scheduleDays, scheduleStart, scheduleEnd)
+                                    ScheduleManager.applyAndSchedule(this@MainActivity)
+                                }
+                            })
+                        }
+                        Text(getString(R.string.schedule_days))
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            listOf("S" to 1, "M" to 2, "T" to 4, "W" to 8, "T" to 16, "F" to 32, "S" to 64).forEach { (label, bit) ->
+                                Button(onClick = {
+                                    val updated = scheduleDays xor bit
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        repository.setSchedule(scheduleEnabled, updated, scheduleStart, scheduleEnd)
+                                        ScheduleManager.applyAndSchedule(this@MainActivity)
+                                    }
+                                }) { Text(label) }
+                            }
+                        }
+                        Text(getString(R.string.schedule_start, scheduleStart / 60, scheduleStart % 60))
+                        Slider(value = scheduleStart.toFloat(), onValueChange = { value ->
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                repository.setSchedule(scheduleEnabled, scheduleDays, value.toInt(), scheduleEnd)
+                                ScheduleManager.applyAndSchedule(this@MainActivity)
+                            }
+                        }, valueRange = 0f..1439f, steps = 1438)
+                        Text(getString(R.string.schedule_end, scheduleEnd / 60, scheduleEnd % 60))
+                        Slider(value = scheduleEnd.toFloat(), onValueChange = { value ->
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStart, value.toInt())
+                                ScheduleManager.applyAndSchedule(this@MainActivity)
+                            }
+                        }, valueRange = 0f..1439f, steps = 1438)
+                        val exactAllowed = Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+                        if (!exactAllowed) Text(getString(R.string.inexact_schedule_notice), style = MaterialTheme.typography.bodySmall)
                         if (!Settings.canDrawOverlays(this@MainActivity)) {
                             Text(getString(R.string.overlay_explanation), style = MaterialTheme.typography.bodySmall)
                             Button(onClick = {
