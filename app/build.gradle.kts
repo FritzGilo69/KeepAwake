@@ -1,8 +1,5 @@
 import java.util.Properties
 
-val signingPropertiesFile = rootProject.file("keystore.properties")
-val signingProperties = Properties().apply { if (signingPropertiesFile.exists()) signingPropertiesFile.inputStream().use(::load) }
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
