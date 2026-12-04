@@ -3,6 +3,7 @@ package com.ng.keepawake
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,5 +16,7 @@ class ManifestBrandingTest {
         assertEquals("NG_KeepAwake", context.packageManager.getApplicationLabel(info).toString())
         assertNotEquals(0, info.icon)
         assertNotEquals(0, info.roundIcon)
+        assertNotNull(context.getDrawable(info.icon))
+        assertNotNull(context.getDrawable(info.roundIcon))
     }
 }
