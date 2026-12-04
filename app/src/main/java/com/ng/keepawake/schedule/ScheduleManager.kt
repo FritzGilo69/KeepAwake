@@ -18,6 +18,7 @@ object ScheduleManager {
         val config = runBlocking { repository.getSchedule() }
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
+        if (active) runBlocking { repository.setEndAt(0L) }
         val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
             .setAction(if (active) com.ng.keepawake.service.KeepAwakeIntents.ACTION_START else com.ng.keepawake.service.KeepAwakeIntents.ACTION_STOP)
         try {
