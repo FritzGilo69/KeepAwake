@@ -1,5 +1,6 @@
 package com.ng.keepawake
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -18,15 +19,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.ng.keepawake.data.KeepAwakeState
@@ -44,6 +51,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val overlaySettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -54,18 +62,22 @@ class MainActivity : ComponentActivity() {
             val state by repository.state.collectAsState()
             val chargingOnly by repository.chargingOnly.collectAsState(initial = false)
             val batteryLimit by repository.batteryThreshold.collectAsState(initial = 0)
+            val dim by repository.dim.collectAsState(initial = false)
+            val theme by repository.theme.collectAsState(initial = "system")
+            val haptics by repository.haptics.collectAsState(initial = true)
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
+            val haptic = LocalHapticFeedback.current
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
-            MaterialTheme {
+            val dark = when (theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(getString(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-                        Spacer(Modifier.height(16.dp))
                         Text(
                             when (state) {
                                 KeepAwakeState.On -> getString(R.string.status_on)
@@ -76,10 +88,10 @@ class MainActivity : ComponentActivity() {
                             },
                             style = MaterialTheme.typography.titleLarge
                         )
-                        Spacer(Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.turn_on), modifier = Modifier.weight(1f))
                             Switch(checked = active, onCheckedChange = { enabled ->
+                                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 lifecycleScope.launch {
                                     repository.setEndAt(if (enabled && durationMinutes > 0) System.currentTimeMillis() + durationMinutes * 60_000L else 0L)
                                 }
@@ -88,17 +100,16 @@ class MainActivity : ComponentActivity() {
                                 if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent) else startService(intent)
                             })
                         }
-                        Spacer(Modifier.height(16.dp))
                         Text(getString(R.string.timer_title), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(15, 30, 60).forEach { minutes ->
-                                Button(onClick = { durationMinutes = minutes }) { Text(if (minutes < 60) "${minutes}m" else "1h") }
+                                Button(onClick = { durationMinutes = minutes }) { Text(when (minutes) { 15 -> getString(R.string.timer_15m); 30 -> getString(R.string.timer_30m); else -> getString(R.string.timer_1h) }) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(120, 240, 0).forEach { minutes ->
                                 Button(onClick = { durationMinutes = minutes }) {
-                                    Text(when (minutes) { 120 -> "2h"; 240 -> "4h"; else -> getString(R.string.timer_never) })
+                                    Text(when (minutes) { 120 -> getString(R.string.timer_2h); 240 -> getString(R.string.timer_4h); else -> getString(R.string.timer_never) })
                                 }
                             }
                         }
@@ -111,9 +122,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.charging_only), modifier = Modifier.weight(1f))
-                            Switch(checked = chargingOnly, onCheckedChange = { value ->
-                                lifecycleScope.launch { repository.setChargingOnly(value) }
-                            })
+                            Switch(checked = chargingOnly, onCheckedChange = { value -> lifecycleScope.launch { repository.setChargingOnly(value) } })
                         }
                         Text(getString(R.string.battery_limit, batteryLimit))
                         Slider(
@@ -122,14 +131,34 @@ class MainActivity : ComponentActivity() {
                             valueRange = 0f..50f,
                             steps = 49
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(getString(R.string.dim_mode), modifier = Modifier.weight(1f))
+                            Switch(checked = dim, onCheckedChange = { value ->
+                                lifecycleScope.launch { repository.setDim(value) }
+                                if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
+                            })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(getString(R.string.haptics), modifier = Modifier.weight(1f))
+                            Switch(checked = haptics, onCheckedChange = { value -> lifecycleScope.launch { repository.setHaptics(value) } })
+                        }
+                        Text(getString(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(onClick = { lifecycleScope.launch { repository.setTheme("system") } }) { Text(getString(R.string.theme_system)) }
+                            Button(onClick = { lifecycleScope.launch { repository.setTheme("light") } }) { Text(getString(R.string.theme_light)) }
+                            Button(onClick = { lifecycleScope.launch { repository.setTheme("dark") } }) { Text(getString(R.string.theme_dark)) }
+                        }
                         if (!Settings.canDrawOverlays(this@MainActivity)) {
-                            Spacer(Modifier.height(12.dp))
                             Text(getString(R.string.overlay_explanation), style = MaterialTheme.typography.bodySmall)
                             Button(onClick = {
                                 overlaySettings.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                             }) { Text(getString(R.string.allow_overlay)) }
                         }
                         if (Build.VERSION.SDK_INT >= 33) {
+                            Text(getString(R.string.notification_permission_explanation), style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                                Text(getString(R.string.allow_notifications))
+                            }
                             Button(onClick = {
                                 TileService.requestAddTileService(
                                     this@MainActivity,
@@ -140,6 +169,19 @@ class MainActivity : ComponentActivity() {
                                 ) { }
                             }) { Text(getString(R.string.add_tile)) }
                         }
+                        Text(getString(R.string.optional_permissions_title), style = MaterialTheme.typography.titleMedium)
+                        Text(getString(R.string.usage_access_explanation), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) { Text(getString(R.string.usage_access)) }
+                        Text(getString(R.string.exact_alarm_explanation), style = MaterialTheme.typography.bodySmall)
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            Button(onClick = {
+                                startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                            }) { Text(getString(R.string.exact_alarm_access)) }
+                        }
+                        Text(getString(R.string.battery_optimization_explanation), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = {
+                            if (Build.VERSION.SDK_INT >= 23) startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                        }) { Text(getString(R.string.battery_optimization)) }
                     }
                 }
             }
