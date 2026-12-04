@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -72,6 +73,9 @@ class MainActivity : ComponentActivity() {
             val scheduleDays by repository.scheduleDays.collectAsState(initial = 62)
             val scheduleStart by repository.scheduleStart.collectAsState(initial = 540)
             val scheduleEnd by repository.scheduleEnd.collectAsState(initial = 1020)
+            val perAppEnabled by repository.perAppEnabled.collectAsState(initial = false)
+            val selectedApps by repository.selectedApps.collectAsState(initial = emptySet())
+            val launchableApps = remember { packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
@@ -217,6 +221,27 @@ class MainActivity : ComponentActivity() {
                         Text(getString(R.string.optional_permissions_title), style = MaterialTheme.typography.titleMedium)
                         Text(getString(R.string.usage_access_explanation), style = MaterialTheme.typography.bodySmall)
                         Button(onClick = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) { Text(getString(R.string.usage_access)) }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(getString(R.string.per_app_mode), modifier = Modifier.weight(1f))
+                            Switch(checked = perAppEnabled, onCheckedChange = { value ->
+                                lifecycleScope.launch {
+                                    repository.setPerAppEnabled(value)
+                                    if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
+                                }
+                            })
+                        }
+                        Text(getString(R.string.per_app_tradeoff), style = MaterialTheme.typography.bodySmall)
+                        launchableApps.forEach { (appPackage, appLabel) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(appLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Checkbox(checked = appPackage in selectedApps, onCheckedChange = { checked ->
+                                    lifecycleScope.launch {
+                                        repository.setSelectedApps(if (checked) selectedApps + appPackage else selectedApps - appPackage)
+                                        if (active && perAppEnabled) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
+                                    }
+                                })
+                            }
+                        }
                         Text(getString(R.string.exact_alarm_explanation), style = MaterialTheme.typography.bodySmall)
                         if (Build.VERSION.SDK_INT >= 31) {
                             Button(onClick = {
