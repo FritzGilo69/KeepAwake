@@ -19,6 +19,7 @@ import com.ng.keepawake.service.KeepAwakeService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
@@ -44,8 +45,10 @@ class BootReceiver : BroadcastReceiver() {
                     }
                 }
                 ScheduleManager.applyAndSchedule(context)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
-                android.util.Log.e("BootReceiver", "Unable to restore app or schedule state", error)
+                Log.e("BootReceiver", "Unable to restore app or schedule state", error)
             } finally {
                 pending.finish()
                 scope.cancel()
