@@ -51,6 +51,7 @@ class KeepAwakeTileService : TileService() {
                 return@launch
             }
 
+            repository.setEndAt(0L)
             repository.setScheduledSession(false)
             repository.setState(com.ng.keepawake.data.KeepAwakeState.On)
             try {
