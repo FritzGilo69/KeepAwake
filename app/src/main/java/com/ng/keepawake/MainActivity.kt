@@ -40,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -360,7 +359,7 @@ class MainActivity : ComponentActivity() {
                                         valueRange = 0f..1439f)
                                     Text(getString(R.string.schedule_end, scheduleEndValue / 60, scheduleEndValue % 60))
                                     Slider(value = scheduleEndValue.toFloat(), onValueChange = { scheduleEndValue = it.toInt() },
-                                        onValueChangeFinished = { saveSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue) },
+                                        onValueChangeFinished = { lifecycleScope.launch { saveSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue) } },
                                         valueRange = 0f..1439f)
                                     if (Build.VERSION.SDK_INT >= 31 && !getSystemService(AlarmManager::class.java).canScheduleExactAlarms()) {
                                         Text(getString(R.string.inexact_schedule_notice), color = MaterialTheme.colorScheme.error,
