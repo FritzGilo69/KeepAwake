@@ -280,6 +280,9 @@ class MainActivity : ComponentActivity() {
                         Button(onClick = {
                             if (Build.VERSION.SDK_INT >= 23) startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                         }) { Text(getString(R.string.battery_optimization)) }
+                        Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com/"))) }) {
+                            Text(getString(R.string.oem_help))
+                        }
                     }
                 }
             }
