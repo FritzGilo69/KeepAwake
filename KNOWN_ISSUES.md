@@ -1,4 +1,6 @@
 # Known issues
 
-- The initial scaffold does not yet include the Gradle wrapper JAR or wrapper scripts. The GitHub repository API supports UTF-8 text blobs but not a reliable binary JAR upload through this workflow; this must be resolved before a reproducible command-line build.
-- Build and emulator validation have not yet run in this environment.
+- Instrumented/UI tests and physical device behavior have not been verified because no Android emulator/device is attached to this build workflow.
+- OEM-specific background-killing and wake-lock behavior varies by manufacturer and must be validated on target devices.
+- If Android denies exact-alarm access, schedule events use inexact alarms and may be delayed.
+- Android 15+ can prohibit starting a special-use foreground service from boot; the app attempts to show a tap-to-resume notification, subject to notification permission and OEM policy.

@@ -1,16 +1,51 @@
 # NG_KeepAwake
 
-Native Android utility that keeps the display awake, controlled from Quick Settings, a persistent notification, and a home-screen widget.
+NG_KeepAwake is a native Android screen-awake utility. Its primary control is available in the app and Quick Settings; it also provides an ongoing notification and a home-screen widget.
+
+## Features
+- Invisible 1×1 application overlay using `FLAG_KEEP_SCREEN_ON`; if overlay access is unavailable, a bounded screen wake lock is renewed while active and the UI reports Limited mode.
+- Foreground service with Android 14+ special-use declaration.
+- Quick Settings tile, persistent notification, and Glance home-screen widget.
+- Auto-off timer presets and custom duration; charging-only mode and low-battery auto-off.
+- Optional weekly schedule with exact-alarm or inexact fallback.
+- Optional foreground-app mode (Usage Access required).
+- Optional dim mode, theme selection and haptics.
+- Reboot/time/time-zone schedule restoration; Android 15 boot restrictions are handled with a tap-to-resume notification where possible.
+- No network permission, ads, or analytics.
 
 ## Build
-- Android Studio / Android SDK with API 35
-- JDK 17
-- Gradle wrapper (being finalized during scaffold phase)
+Requirements: Android SDK Platform 35, Build Tools 35.0.0, JDK 17, Gradle wrapper (Gradle 9.6.0).
 
-Open the repository in Android Studio and allow Gradle sync. Copy `local.properties.example` to `local.properties` and set `sdk.dir` if Android Studio does not do so automatically.
+```bash
+cp local.properties.example local.properties
+# Set sdk.dir in local.properties if needed
+./gradlew assembleDebug
+./gradlew test
+./gradlew lint
+```
 
-## Permissions
-All optional permissions will be requested only after an explanation in onboarding. Overlay access enables the preferred 1×1 keep-screen-on window; Usage Access enables optional foreground-app mode; notifications expose the persistent control; exact alarms enable precise schedules. No network permission, analytics, or ads.
+Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-## OEM guidance
-Some manufacturers aggressively stop background services. Exempt NG_KeepAwake from battery optimization only if needed, and consult https://dontkillmyapp.com/. Screen-off from the physical power button and the lock screen are always respected.
+## Install
+Enable installing apps from the source used to open the APK, install `app-debug.apk`, launch NG_KeepAwake, and grant only the optional permissions you want to use.
+
+## Permissions and why
+- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Limited mode.
+- **Foreground service / special use**: allows the persistent user-started session to continue while the app is not foregrounded.
+- **Notifications** (`POST_NOTIFICATIONS`, Android 13+): ongoing status, turn-off action, timer status and boot-resume notice. Denial does not stop the service.
+- **Usage Access**: only for optional per-app mode to determine which selected app is foreground.
+- **Schedule exact alarms**: optional precise schedule transitions; when unavailable, Android inexact alarms are used and may be delayed.
+- **Battery optimization exemption**: optional OEM reliability aid; it can increase background battery use.
+- **Wake lock**: only used as fallback when overlay permission is missing.
+- **Boot completed**: restores schedule and attempts session restoration after reboot.
+
+All permissions are optional. The app explains each permission before opening its settings page. No internet permission is declared.
+
+## Battery, screen-off and calls
+Keeping the display awake increases battery consumption. Dim mode reduces brightness but cannot eliminate AMOLED burn-in. One-time warning is shown during onboarding. The app does not fight the physical power button or keyguard; turning the screen off manually or locking the phone remains effective. Low-power mode and OEM thermal/background restrictions may limit behavior. Phone calls are not intercepted; the app yields to system UI and keyguard.
+
+## OEM tips
+Some OEMs aggressively stop foreground services. If sessions stop unexpectedly, review the manufacturer's background/autostart controls and optionally exempt NG_KeepAwake from battery optimization. See [dontkillmyapp.com](https://dontkillmyapp.com/).
+
+## Store artwork
+Run `python -m pip install cairosvg && python scripts/generate_store_icon.py` to generate `artifacts/NG_KeepAwake-512.png` from the canonical vector source.
