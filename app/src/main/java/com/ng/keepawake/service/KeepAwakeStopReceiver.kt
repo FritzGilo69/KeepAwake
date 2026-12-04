@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 
 /** Stops an existing session without attempting to start a background service. */
 class KeepAwakeStopReceiver : BroadcastReceiver() {
+    companion object { const val EXTRA_SCHEDULED_ONLY = "scheduled_only" }
     override fun onReceive(context: Context, intent: Intent?) {
         val pending = goAsync()
         val appContext = context.applicationContext
@@ -22,13 +23,14 @@ class KeepAwakeStopReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 val repository = (appContext as NgKeepAwakeApp).repository
+                if (intent?.getBooleanExtra(EXTRA_SCHEDULED_ONLY, false) == true && !repository.isScheduledSession()) return@launch
                 repository.setEndAt(0L)
                 repository.setState(KeepAwakeState.Off)
                 appContext.stopService(Intent(appContext, KeepAwakeService::class.java))
                 appContext.getSystemService(NotificationManager::class.java)
                     .cancel(KeepAwakeNotification.NOTIFICATION_ID)
                 KeepAwakeTileService.requestRefresh(appContext)
-                KeepAwakeWidgetUpdater.update(appContext)
+                try { KeepAwakeWidgetUpdater.update(appContext) } catch (_: Exception) { }
             } finally {
                 pending.finish()
                 scope.cancel()
