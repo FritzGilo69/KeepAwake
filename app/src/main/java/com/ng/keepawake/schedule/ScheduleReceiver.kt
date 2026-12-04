@@ -7,6 +7,7 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
@@ -17,8 +18,10 @@ class ScheduleReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 ScheduleManager.applyAndSchedule(context)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
-                android.util.Log.e("ScheduleReceiver", "Unable to apply scheduled transition", error)
+                Log.e("ScheduleReceiver", "Unable to apply scheduled transition", error)
             } finally {
                 pending.finish()
                 scope.cancel()
