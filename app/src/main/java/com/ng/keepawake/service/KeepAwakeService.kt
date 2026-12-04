@@ -46,6 +46,7 @@ class KeepAwakeService : Service() {
     private var receiverRegistered = false
     private var lastUsageQuery = System.currentTimeMillis() - 10_000L
     private var lastForegroundPackage: String? = null
+    private var lastNotifiedMinute: Long = -1L
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -177,7 +178,16 @@ class KeepAwakeService : Service() {
 
     private val timerCheck = object : Runnable {
         override fun run() {
-            scope.launch { val endAt = (application as NgKeepAwakeApp).repository.getEndAt(); if (TimerPolicy.isExpired(endAt, System.currentTimeMillis())) stopEngine() }
+            scope.launch {
+                val endAt = (application as NgKeepAwakeApp).repository.getEndAt()
+                val now = System.currentTimeMillis()
+                if (TimerPolicy.isExpired(endAt, now)) stopEngine()
+                else if (endAt > 0L) {
+                    val minute = (endAt - now + 59_999L) / 60_000L
+                    if (minute != lastNotifiedMinute) { lastNotifiedMinute = minute; notifyState() }
+                }
+                if (Settings.canDrawOverlays(this@KeepAwakeService) != !limited) startEngine()
+            }
             handler.postDelayed(this, 5_000L)
         }
     }
@@ -195,7 +205,11 @@ class KeepAwakeService : Service() {
     }
 
     private suspend fun notifyState() {
-        getSystemService(NotificationManager::class.java).notify(KeepAwakeNotification.NOTIFICATION_ID, KeepAwakeNotification.build(this, limited))
+        val repo = (application as NgKeepAwakeApp).repository
+        getSystemService(NotificationManager::class.java).notify(
+            KeepAwakeNotification.NOTIFICATION_ID,
+            KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
+        )
         KeepAwakeTileService.requestRefresh(this)
         KeepAwakeWidgetUpdater.update(this)
     }
