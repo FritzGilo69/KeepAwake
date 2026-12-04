@@ -26,8 +26,8 @@ object KeepAwakeNotification {
             context, 0, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val stop = PendingIntent.getService(
-            context, 1, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_STOP),
+        val stop = PendingIntent.getBroadcast(
+            context, 1, Intent(context, KeepAwakeStopReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val remaining = if (endAtMillis > System.currentTimeMillis()) {
