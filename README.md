@@ -58,3 +58,6 @@ Run `python -m pip install cairosvg && python scripts/generate_store_icon.py` to
 - The tile opens the app only when overlay permission is missing; once permission is granted, it starts the service directly without requiring the app UI to be open.
 - Overlay permission is now required to start a session. The app no longer silently enters Limited wake-lock mode.
 - The interface is organized into Control, Automation, and Settings tabs.
+- Scheduled sessions now track ownership separately: schedule boundaries and disabling automation stop only sessions started by the schedule, never a manually-started session or its timer.
+- A service restart restores persisted Paused state instead of silently turning the display back on; charging-only policy is checked before creating the overlay.
+- System broadcast receivers isolate optional tile/widget refresh failures and log failed schedule/boot processing rather than crashing on an uncaught coroutine exception.
