@@ -118,15 +118,7 @@ class KeepAwakeService : Service() {
             try {
                 acquireFallbackWakeLock()
             } catch (_: RuntimeException) {
-                val repo = (application as NgKeepAwakeApp).repository
-                repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Fail))
-                getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
-                KeepAwakeTileService.requestRefresh(this)
-                KeepAwakeWidgetUpdater.update(this)
-                withContext(Dispatchers.Main) {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf()
-                }
+                failEngineLocked()
                 return
             }
         }
@@ -244,6 +236,20 @@ class KeepAwakeService : Service() {
                     catch (_: RuntimeException) { }
                 }
             }
+        }
+    }
+
+    private suspend fun failEngineLocked() {
+        releaseResources()
+        val repo = (application as NgKeepAwakeApp).repository
+        repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Fail))
+        repo.setEndAt(0L)
+        getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
+        KeepAwakeTileService.requestRefresh(this)
+        KeepAwakeWidgetUpdater.update(this)
+        withContext(Dispatchers.Main) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
         }
     }
 
