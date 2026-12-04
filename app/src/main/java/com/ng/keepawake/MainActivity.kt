@@ -95,11 +95,11 @@ class MainActivity : ComponentActivity() {
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
+            val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
             val setTimer: (Int) -> Unit = { minutes ->
                 durationMinutes = minutes
                 if (active) lifecycleScope.launch { repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), minutes)) }
             }
-            val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
             val dark = when (theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 if (showWarning) {
