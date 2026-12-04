@@ -83,6 +83,12 @@ class MainActivity : ComponentActivity() {
             val launchableApps = remember { packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
             var showWarning by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { showWarning = !repository.hasShownWarning() }
+            var batteryLimitValue by remember { mutableIntStateOf(0) }
+            var scheduleStartValue by remember { mutableIntStateOf(540) }
+            var scheduleEndValue by remember { mutableIntStateOf(1020) }
+            LaunchedEffect(batteryLimit) { batteryLimitValue = batteryLimit }
+            LaunchedEffect(scheduleStart) { scheduleStartValue = scheduleStart }
+            LaunchedEffect(scheduleEnd) { scheduleEndValue = scheduleEnd }
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
@@ -154,12 +160,18 @@ class MainActivity : ComponentActivity() {
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.charging_only), modifier = Modifier.weight(1f))
-                            Switch(checked = chargingOnly, onCheckedChange = { value -> lifecycleScope.launch { repository.setChargingOnly(value) } })
+                            Switch(checked = chargingOnly, onCheckedChange = { value -> lifecycleScope.launch { repository.setChargingOnly(value); if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE)) } })
                         }
-                        Text(getString(R.string.battery_limit, batteryLimit))
+                        Text(getString(R.string.battery_limit, batteryLimitValue))
                         Slider(
-                            value = batteryLimit.toFloat(),
-                            onValueChange = { value -> lifecycleScope.launch { repository.setBatteryThreshold(value.toInt()) } },
+                            value = batteryLimitValue.toFloat(),
+                            onValueChange = { batteryLimitValue = it.toInt() },
+                            onValueChangeFinished = {
+                                lifecycleScope.launch {
+                                    repository.setBatteryThreshold(batteryLimitValue)
+                                    if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
+                                }
+                            },
                             valueRange = 0f..50f,
                             steps = 49
                         )
@@ -202,20 +214,14 @@ class MainActivity : ComponentActivity() {
                                 }) { Text(getString(label)) }
                             }
                         }
-                        Text(getString(R.string.schedule_start, scheduleStart / 60, scheduleStart % 60))
-                        Slider(value = scheduleStart.toFloat(), onValueChange = { value ->
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                repository.setSchedule(scheduleEnabled, scheduleDays, value.toInt(), scheduleEnd)
-                                ScheduleManager.applyAndSchedule(this@MainActivity)
-                            }
-                        }, valueRange = 0f..1439f, steps = 1438)
-                        Text(getString(R.string.schedule_end, scheduleEnd / 60, scheduleEnd % 60))
-                        Slider(value = scheduleEnd.toFloat(), onValueChange = { value ->
-                            lifecycleScope.launch(Dispatchers.IO) {
-                                repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStart, value.toInt())
-                                ScheduleManager.applyAndSchedule(this@MainActivity)
-                            }
-                        }, valueRange = 0f..1439f, steps = 1438)
+                        Text(getString(R.string.schedule_start, scheduleStartValue / 60, scheduleStartValue % 60))
+                        Slider(value = scheduleStartValue.toFloat(), onValueChange = { scheduleStartValue = it.toInt() }, onValueChangeFinished = {
+                            lifecycleScope.launch(Dispatchers.IO) { repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue); ScheduleManager.applyAndSchedule(this@MainActivity) }
+                        }, valueRange = 0f..1439f)
+                        Text(getString(R.string.schedule_end, scheduleEndValue / 60, scheduleEndValue % 60))
+                        Slider(value = scheduleEndValue.toFloat(), onValueChange = { scheduleEndValue = it.toInt() }, onValueChangeFinished = {
+                            lifecycleScope.launch(Dispatchers.IO) { repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue); ScheduleManager.applyAndSchedule(this@MainActivity) }
+                        }, valueRange = 0f..1439f)
                         val exactAllowed = Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
                         if (!exactAllowed) Text(getString(R.string.inexact_schedule_notice), style = MaterialTheme.typography.bodySmall)
                         if (!Settings.canDrawOverlays(this@MainActivity)) {
