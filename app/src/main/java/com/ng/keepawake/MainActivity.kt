@@ -169,6 +169,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Text(getString(R.string.timer_custom, customMinutes))
                         Slider(
+                            modifier = Modifier.semantics { contentDescription = getString(R.string.timer_custom, customMinutes) },
                             value = customMinutes.toFloat(),
                             onValueChange = { customMinutes = it.toInt(); durationMinutes = customMinutes },
                             onValueChangeFinished = { if (active) lifecycleScope.launch { repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), customMinutes)) } },
@@ -181,6 +182,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Text(getString(R.string.battery_limit, batteryLimitValue))
                         Slider(
+                            modifier = Modifier.semantics { contentDescription = getString(R.string.battery_limit, batteryLimitValue) },
                             value = batteryLimitValue.toFloat(),
                             onValueChange = { batteryLimitValue = it.toInt() },
                             onValueChangeFinished = {
@@ -232,11 +234,11 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Text(getString(R.string.schedule_start, scheduleStartValue / 60, scheduleStartValue % 60))
-                        Slider(value = scheduleStartValue.toFloat(), onValueChange = { scheduleStartValue = it.toInt() }, onValueChangeFinished = {
+                        Slider(modifier = Modifier.semantics { contentDescription = getString(R.string.schedule_start, scheduleStartValue / 60, scheduleStartValue % 60) }, value = scheduleStartValue.toFloat(), onValueChange = { scheduleStartValue = it.toInt() }, onValueChangeFinished = {
                             lifecycleScope.launch(Dispatchers.IO) { repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue); ScheduleManager.applyAndSchedule(this@MainActivity) }
                         }, valueRange = 0f..1439f)
                         Text(getString(R.string.schedule_end, scheduleEndValue / 60, scheduleEndValue % 60))
-                        Slider(value = scheduleEndValue.toFloat(), onValueChange = { scheduleEndValue = it.toInt() }, onValueChangeFinished = {
+                        Slider(modifier = Modifier.semantics { contentDescription = getString(R.string.schedule_end, scheduleEndValue / 60, scheduleEndValue % 60) }, value = scheduleEndValue.toFloat(), onValueChange = { scheduleEndValue = it.toInt() }, onValueChangeFinished = {
                             lifecycleScope.launch(Dispatchers.IO) { repository.setSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue); ScheduleManager.applyAndSchedule(this@MainActivity) }
                         }, valueRange = 0f..1439f)
                         val exactAllowed = Build.VERSION.SDK_INT < 31 || getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
