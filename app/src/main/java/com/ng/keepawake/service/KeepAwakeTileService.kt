@@ -2,6 +2,7 @@ package com.ng.keepawake.service
 
 import android.content.ComponentName
 import android.content.Intent
+import android.app.PendingIntent
 import android.os.Build
 import android.provider.Settings
 import android.service.quicksettings.Tile
@@ -44,10 +45,7 @@ class KeepAwakeTileService : TileService() {
             if (!Settings.canDrawOverlays(this@KeepAwakeTileService)) {
                 qsTile?.state = Tile.STATE_UNAVAILABLE
                 qsTile?.updateTile()
-                startActivityAndCollapse(
-                    Intent(this@KeepAwakeTileService, MainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                )
+                openMainActivity()
                 return@launch
             }
 
@@ -60,12 +58,27 @@ class KeepAwakeTileService : TileService() {
                 qsTile?.state = Tile.STATE_ACTIVE
             } catch (_: RuntimeException) {
                 qsTile?.state = Tile.STATE_UNAVAILABLE
-                startActivityAndCollapse(
-                    Intent(this@KeepAwakeTileService, MainActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                )
+                openMainActivity()
             }
             qsTile?.updateTile()
+        }
+    }
+
+
+    private fun openMainActivity() {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (Build.VERSION.SDK_INT >= 34) {
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            startActivityAndCollapse(pendingIntent)
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityAndCollapse(intent)
         }
     }
 
