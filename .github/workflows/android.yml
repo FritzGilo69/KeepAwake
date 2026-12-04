@@ -20,8 +20,14 @@ jobs:
           packages: platform-tools
       - name: Install Android 35 SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Generate 512px store icon
+        run: |
+          python -m pip install cairosvg
+          python scripts/generate_store_icon.py
       - name: Assemble debug
         run: ./gradlew --no-daemon assembleDebug
+      - name: Compile instrumented test APK
+        run: ./gradlew --no-daemon :app:assembleDebugAndroidTest
       - name: Run unit tests
         run: ./gradlew --no-daemon test
       - name: Lint
@@ -30,4 +36,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NG_KeepAwake-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+            artifacts/NG_KeepAwake-512.png
