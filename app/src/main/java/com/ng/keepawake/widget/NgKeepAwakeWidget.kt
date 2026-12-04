@@ -13,9 +13,8 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.padding
 import androidx.glance.material3.Button
 import androidx.glance.text.Text
-import androidx.glance.GlanceTheme
+import androidx.glance.material3.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.unit.dp
 import com.ng.keepawake.NgKeepAwakeApp
