@@ -207,14 +207,16 @@ class KeepAwakeService : Service() {
         override fun run() {
             scope.launch {
                 refreshOverlayBrightness()
-                val endAt = (application as NgKeepAwakeApp).repository.getEndAt()
+                val repository = (application as NgKeepAwakeApp).repository
+                val endAt = repository.getEndAt()
                 val now = System.currentTimeMillis()
                 if (TimerPolicy.isExpired(endAt, now)) stopEngine()
                 else if (endAt > 0L) {
                     val minute = (endAt - now + 59_999L) / 60_000L
                     if (minute != lastNotifiedMinute) { lastNotifiedMinute = minute; notifyState() }
                 }
-                if (Settings.canDrawOverlays(this@KeepAwakeService) != !limited) startEngine()
+                if (repository.isEnabled() && repository.state.value != KeepAwakeState.Paused &&
+                    Settings.canDrawOverlays(this@KeepAwakeService) != overlayPermissionGranted) startEngine()
             }
             handler.postDelayed(this, 5_000L)
         }
@@ -256,14 +258,25 @@ class KeepAwakeService : Service() {
 
     private fun acquireFallbackWakeLock() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        val lock = wakeLock ?: pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "NG_KeepAwake:Fallback").also { wakeLock = it }
-        if (!lock.isHeld) lock.acquire(FALLBACK_TIMEOUT_MS)
+        val lock = wakeLock ?: pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "NG_KeepAwake:Fallback").also {
+            it.setReferenceCounted(false)
+            wakeLock = it
+        }
+        if (lock.isHeld) lock.release()
+        lock.acquire(FALLBACK_TIMEOUT_MS)
         handler.removeCallbacks(renewWakeLock)
         handler.postDelayed(renewWakeLock, RENEW_INTERVAL_MS)
     }
 
     private val renewWakeLock = object : Runnable {
-        override fun run() { if (limited && wakeLock != null) try { acquireFallbackWakeLock() } catch (_: RuntimeException) { } }
+        override fun run() {
+            if (limited) {
+                try { acquireFallbackWakeLock() }
+                catch (_: RuntimeException) {
+                    scope.launch { engineMutex.withLock { failEngineLocked() } }
+                }
+            }
+        }
     }
 
     private suspend fun notifyState() {
