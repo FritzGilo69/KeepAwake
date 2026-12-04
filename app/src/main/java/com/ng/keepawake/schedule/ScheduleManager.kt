@@ -17,6 +17,7 @@ object ScheduleManager {
     fun applyAndSchedule(context: Context) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
         val config = runBlocking { repository.getSchedule() }
+        if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
         val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
             .setAction(if (active) com.ng.keepawake.service.KeepAwakeIntents.ACTION_START else com.ng.keepawake.service.KeepAwakeIntents.ACTION_STOP)
@@ -30,7 +31,7 @@ object ScheduleManager {
     }
 
     fun scheduleNext(context: Context, config: ScheduleConfig) {
-        val event = ScheduleCalculator.nextEvent(System.currentTimeMillis(), config) ?: return
+        val event = ScheduleCalculator.nextEvent(System.currentTimeMillis(), config) ?: run { cancel(context); return }
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val pending = PendingIntent.getBroadcast(
             context, REQUEST_CODE, Intent(context, ScheduleReceiver::class.java).setAction(ACTION_RECHECK),
