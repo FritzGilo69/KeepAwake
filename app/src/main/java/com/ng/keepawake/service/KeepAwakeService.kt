@@ -117,11 +117,9 @@ class KeepAwakeService : Service() {
                 return
             }
         }
-        scope.launch {
-            val repo = (application as NgKeepAwakeApp).repository
-            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
-            notifyState()
-        }
+        val repo = (application as NgKeepAwakeApp).repository
+        repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(!limited)))
+        notifyState()
     }
 
     private fun updatePerAppPolling() {
@@ -191,13 +189,11 @@ class KeepAwakeService : Service() {
         }
     }
 
-    private fun pauseEngine() {
+    private suspend fun pauseEngine() {
         releaseResources()
-        scope.launch { run {
-            val repo = (application as NgKeepAwakeApp).repository
-            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Pause))
-            notifyState()
-        } }
+        val repo = (application as NgKeepAwakeApp).repository
+        repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Pause))
+        notifyState()
     }
 
     private val timerCheck = object : Runnable {
