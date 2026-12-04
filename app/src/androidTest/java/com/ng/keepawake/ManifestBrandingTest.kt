@@ -15,7 +15,7 @@ class ManifestBrandingTest {
         val info = context.packageManager.getApplicationInfo(context.packageName, 0)
         assertEquals("NG_KeepAwake", context.packageManager.getApplicationLabel(info).toString())
         assertNotEquals(0, info.icon)
-        val roundIconRes = context.resources.getIdentifier("ic_launcher_round", "mipmap", context.packageName)
+        val roundIconRes = R.mipmap.ic_launcher_round
         assertNotEquals(0, roundIconRes)
         assertNotNull(context.getDrawable(info.icon))
         assertNotNull(context.getDrawable(roundIconRes))
