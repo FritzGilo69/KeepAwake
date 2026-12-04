@@ -391,7 +391,10 @@ class KeepAwakeService : Service() {
         handler.removeCallbacks(timerCheck)
         handler.removeCallbacks(perAppPoll)
         if (receiverRegistered) try { unregisterReceiver(batteryReceiver) } catch (_: IllegalArgumentException) { }
-        releaseResourcesNow(); scope.cancel(); super.onDestroy()
+        releaseResourcesNow()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        scope.cancel()
+        super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
 
