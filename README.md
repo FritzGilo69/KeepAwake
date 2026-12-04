@@ -28,7 +28,7 @@ Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 For a release build, copy `keystore.properties.example` to `keystore.properties`, fill in a locally managed keystore path and credentials, then run `./gradlew assembleRelease`. The real properties file and keystore formats are git-ignored; no signing secrets belong in source control.
 
 ## Install
-Enable installing apps from the source used to open the APK, then install `app-debug.apk` and launch NG_KeepAwake. Alternatively run `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Grant only the optional permissions you want to use.
+Enable installing apps from the source used to open the APK, then install `app-debug.apk` and launch NG_KeepAwake. Alternatively run `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Grant overlay access to start sessions, then only the optional permissions you want to use.
 
 ## Permissions and why
 - **Display over other apps** (`SYSTEM_ALERT_WINDOW`): required for the invisible 1×1 non-touchable keep-screen-on overlay. The app does not silently switch to a less reliable wake-lock mode.
@@ -37,7 +37,6 @@ Enable installing apps from the source used to open the APK, then install `app-d
 - **Usage Access**: only for optional per-app mode to determine which selected app is foreground.
 - **Schedule exact alarms**: optional precise schedule transitions; when unavailable, Android inexact alarms are used and may be delayed.
 - **Battery optimization exemption**: optional OEM reliability aid; it can increase background battery use.
-- **Wake lock**: not used by the current engine; the `WAKE_LOCK` permission remains only for compatibility with older versions and can be removed after confirming no migration dependency.
 - **Boot completed**: restores schedule and attempts session restoration after reboot.
 
 All user-granted special/runtime permissions are optional except overlay access, which is required to start a session. Android automatically grants the normal manifest permissions needed for the foreground service and boot receiver. The app explains each user-granted special permission before opening its settings page. No internet permission is declared.
