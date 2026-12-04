@@ -54,7 +54,7 @@ Run `python -m pip install cairosvg && python scripts/generate_store_icon.py` to
 
 ## Reliability and interface update (December 2026)
 
-- Quick Settings now restores persisted state before deciding whether to start or stop, so it can operate after Android has killed the app process.
+- Quick Settings checks both persisted intent and live service state, so a tile tap restarts a session if Android killed the service.
 - Tile, notification, and widget stop actions use an explicit broadcast receiver. They no longer try to start a background service just to stop one.
 - The tile opens the app only when overlay permission is missing; once permission is granted, it starts the service directly without requiring the app UI to be open.
 - Overlay permission is now required to start a session. The app no longer silently enters Limited wake-lock mode.
