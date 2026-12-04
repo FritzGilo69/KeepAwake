@@ -1,0 +1,64 @@
+package com.ng.keepawake
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.ng.keepawake.data.KeepAwakeState
+import com.ng.keepawake.schedule.ScheduleManager
+import com.ng.keepawake.service.KeepAwakeIntents
+import com.ng.keepawake.service.KeepAwakeService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action !in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)) return
+        val pending = goAsync()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch {
+            try {
+                val repo = (context.applicationContext as NgKeepAwakeApp).repository
+                val enabled = repo.isEnabled()
+                if (intent?.action == Intent.ACTION_BOOT_COMPLETED && enabled) {
+                    try {
+                        ContextCompat.startForegroundService(
+                            context, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
+                        )
+                    } catch (_: RuntimeException) {
+                        showResumeNotification(context)
+                    }
+                }
+                ScheduleManager.applyAndSchedule(context)
+            } finally {
+                pending.finish()
+                scope.cancel()
+            }
+        }
+    }
+
+    private fun showResumeNotification(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = "ng_keep_awake_resume"
+        manager.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(
+            context, 77, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        manager.notify(4102, NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_screen_sun)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(context.getString(R.string.resume_after_boot))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build())
+    }
+}
