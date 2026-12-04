@@ -71,8 +71,9 @@ class KeepAwakeService : Service() {
         ) else startForeground(KeepAwakeNotification.NOTIFICATION_ID, notification)
     }
 
-    private fun startEngine() {
+    private suspend fun startEngine() {
         releaseResources()
+        val dimScreen = (application as NgKeepAwakeApp).repository.isDim()
         limited = !Settings.canDrawOverlays(this)
         if (!limited) {
             try {
@@ -82,7 +83,7 @@ class KeepAwakeService : Service() {
                     LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or
                         LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
                     PixelFormat.TRANSLUCENT
-                ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = -1f }
+                ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = if (dimScreen) 0.05f else -1f }
                 overlay = View(this).also { wm.addView(it, params) }
             } catch (_: RuntimeException) { limited = true; overlay = null }
         }
