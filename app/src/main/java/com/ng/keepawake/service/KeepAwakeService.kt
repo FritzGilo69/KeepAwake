@@ -117,9 +117,13 @@ class KeepAwakeService : Service() {
 
     private val perAppPoll = object : Runnable {
         override fun run() {
+            val task = this
             scope.launch {
                 val repo = (application as NgKeepAwakeApp).repository
-                if (!repo.isEnabled() || !repo.isPerAppEnabled()) return@launch
+                if (!repo.isEnabled() || !repo.isPerAppEnabled()) {
+                    handler.removeCallbacks(task)
+                    return@launch
+                }
                 val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
                 val allowed = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName) == AppOpsManager.MODE_ALLOWED
                 if (!allowed) {
@@ -146,8 +150,8 @@ class KeepAwakeService : Service() {
                         if (repo.state.value != KeepAwakeState.Paused) pauseEngine()
                     }
                 }
+                handler.postDelayed(task, 2_000L)
             }
-            handler.postDelayed(this, 2_000L)
         }
     }
 
