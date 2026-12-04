@@ -29,6 +29,23 @@ class ScheduleCalculatorTest {
             TimeZone.setDefault(previous)
         }
     }
+ 
+    @Test fun overnightWindowContinuesIntoFollowingDay() {
+        val previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val mondayLate = Calendar.getInstance().apply {
+                set(2026, Calendar.DECEMBER, 7, 23, 30, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val mondayOnly = 1 shl (Calendar.MONDAY - Calendar.SUNDAY)
+            val config = ScheduleConfig(true, mondayOnly, 22 * 60, 2 * 60)
+            assertTrue(ScheduleCalculator.isActive(mondayLate, config))
+            assertTrue(ScheduleCalculator.isActive(mondayLate + 2 * 60 * 60 * 1000L, config))
+            assertTrue(!ScheduleCalculator.isActive(mondayLate + 3 * 60 * 60 * 1000L, config))
+        } finally {
+            TimeZone.setDefault(previous)
+        }
+    }
 
     @Test fun disabledScheduleHasNoEvent() {
         assertEquals(null, ScheduleCalculator.nextEvent(System.currentTimeMillis(), ScheduleConfig(false, 127, 500, 900)))
