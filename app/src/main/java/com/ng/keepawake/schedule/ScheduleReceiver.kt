@@ -3,6 +3,7 @@ package com.ng.keepawake.schedule
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,8 +15,14 @@ class ScheduleReceiver : BroadcastReceiver() {
         val pending = goAsync()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
-            try { ScheduleManager.applyAndSchedule(context) }
-            finally { pending.finish(); scope.cancel() }
+            try {
+                ScheduleManager.applyAndSchedule(context)
+            } catch (error: Exception) {
+                android.util.Log.e("ScheduleReceiver", "Unable to apply scheduled transition", error)
+            } finally {
+                pending.finish()
+                scope.cancel()
+            }
         }
     }
 }
