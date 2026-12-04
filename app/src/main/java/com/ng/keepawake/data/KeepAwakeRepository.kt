@@ -31,6 +31,7 @@ class KeepAwakeRepository(private val context: Context) {
     private val scheduleEndKey = intPreferencesKey("schedule_end")
     private val perAppEnabledKey = booleanPreferencesKey("per_app_enabled")
     private val selectedAppsKey = stringSetPreferencesKey("selected_apps")
+    private val warningShownKey = booleanPreferencesKey("warning_shown")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
