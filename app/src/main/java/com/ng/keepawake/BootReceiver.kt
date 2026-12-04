@@ -30,7 +30,8 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val repo = (context.applicationContext as NgKeepAwakeApp).repository
                 val enabled = repo.isEnabled()
-                if (intent?.action == Intent.ACTION_BOOT_COMPLETED && enabled) {
+                val scheduledSession = repo.isScheduledSession()
+                if (intent?.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED) && enabled && !scheduledSession) {
                     try {
                         ContextCompat.startForegroundService(
                             context, Intent(context, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
