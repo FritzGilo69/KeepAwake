@@ -24,6 +24,8 @@ object ScheduleManager {
             try {
                 androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
             } catch (_: RuntimeException) {
+                repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
+                repository.setEndAt(0L)
                 com.ng.keepawake.BootReceiver.showResumeNotification(context)
             }
         } else {
