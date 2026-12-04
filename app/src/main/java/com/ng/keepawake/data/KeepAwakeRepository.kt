@@ -54,12 +54,15 @@ class KeepAwakeRepository(private val context: Context) {
         val stored = KeepAwakeState.entries.getOrElse(prefs[stateKey] ?: 0) { KeepAwakeState.Off }
         // Legacy Limited meant a temporary wake lock. That lock cannot survive process
         // death, so never restore a stale Limited session as if it were still active.
-        if (active && stored == KeepAwakeState.Limited) {
+        if (active && stored != KeepAwakeState.On && stored != KeepAwakeState.Paused) {
+            // Reconcile corrupt or legacy active flags instead of exposing a phantom
+            // session. In particular, a migrated Limited session has no live resource.
             context.keepAwakeStore.edit {
                 it[enabledKey] = false
-                it[stateKey] = KeepAwakeState.Off.ordinal
+                it[stateKey] = if (stored == KeepAwakeState.Error) KeepAwakeState.Error.ordinal else KeepAwakeState.Off.ordinal
+                it[endAtKey] = 0L
             }
-            _state.value = KeepAwakeState.Off
+            _state.value = if (stored == KeepAwakeState.Error) KeepAwakeState.Error else KeepAwakeState.Off
         } else {
             _state.value = if (active) stored else if (stored == KeepAwakeState.Error) KeepAwakeState.Error else KeepAwakeState.Off
         }
