@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Build
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.ScheduleConfig
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 
 object ScheduleManager {
