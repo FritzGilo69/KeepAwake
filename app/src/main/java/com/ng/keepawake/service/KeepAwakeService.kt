@@ -259,9 +259,9 @@ class KeepAwakeService : Service() {
     }
 
     private fun stopEngine() {
-        releaseResources()
         scope.launch {
             engineMutex.withLock {
+                releaseResources()
                 val repo = (application as NgKeepAwakeApp).repository
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
                 repo.setEndAt(0L)
