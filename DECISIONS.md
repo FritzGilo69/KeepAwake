@@ -36,3 +36,14 @@
 - Phase 8: periodic overlay-permission recovery, sticky battery evaluation, combined charging/per-app gates, low-power/call-mode auto-dimming, fallback-lock Error state, and screen-off/keyguard non-interference documented and implemented.
 - Phase 9: unit tests cover timer, battery rules, state machine and schedule calculations; instrumented branding test added. UI/device execution is not available in this environment.
 - Phase 10: CI build/test/lint workflow and signing template are configured; final green CI verification pending.
+
+## Defaults and assumptions
+
+- Weekly schedule is disabled by default; its initial editable window is weekdays 09:00–17:00.
+- Auto-off defaults to Never. Custom timer range is 5–480 minutes in 5-minute increments.
+- Battery auto-off defaults to disabled (0%); its selectable threshold range is 1–50%.
+- Per-app mode defaults off with no selected apps; the app picker lists launcher-visible apps only and does not request QUERY_ALL_PACKAGES.
+- Overlay mode is preferred. Limited fallback uses a 10-minute screen wake-lock timeout renewed every 8 minutes. Dim mode sets overlay brightness to 5%; fallback intentionally does not alter system brightness because WRITE_SETTINGS is not requested.
+- Low-power and call audio modes automatically dim the overlay. No READ_PHONE_STATE permission is requested; call handling relies on AudioManager mode and leaves the power button, keyguard, and proximity sensor in control.
+- Haptics default on; theme defaults to System. Notification, overlay, usage, exact-alarm, and battery-optimization access remain user-controlled.
+- No Android emulator/device is attached to CI; device UI, tile, notification, widget, Doze, and OEM behavior still require physical/emulator validation.
