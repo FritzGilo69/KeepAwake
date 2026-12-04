@@ -34,6 +34,8 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleDebugAndroidTest
       - name: Run unit tests
         run: ./gradlew --no-daemon test
+      - name: Lint
+        run: ./gradlew --no-daemon lint
       - name: Run Android emulator smoke tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -46,9 +48,8 @@ jobs:
           emulator-boot-timeout: 1200
           disable-animations: true
           script: ./gradlew --no-daemon connectedDebugAndroidTest
-      - name: Lint
-        run: ./gradlew --no-daemon lint
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: NG_KeepAwake-debug
