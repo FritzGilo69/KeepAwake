@@ -31,6 +31,7 @@ class BootReceiver : BroadcastReceiver() {
         scope.launch {
             try {
                 val repo = (context.applicationContext as NgKeepAwakeApp).repository
+                repo.restore()
                 val enabled = repo.isEnabled()
                 val scheduledSession = repo.isScheduledSession()
                 if (intent?.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED) && enabled && !scheduledSession) {
