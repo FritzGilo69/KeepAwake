@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
                                                             )
                                                         } catch (_: RuntimeException) {
                                                             repository.setState(KeepAwakeState.Error)
+                                                            repository.setEndAt(0L)
                                                         }
                                                     }
                                                 }
@@ -462,6 +463,7 @@ class MainActivity : ComponentActivity() {
                         )
                     } catch (_: RuntimeException) {
                         repo.setState(KeepAwakeState.Error)
+                        repo.setEndAt(0L)
                     }
                 } else {
                     repo.setState(KeepAwakeState.Error)
@@ -497,7 +499,10 @@ class MainActivity : ComponentActivity() {
                     Intent(this, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE)
                 )
             } catch (_: RuntimeException) {
-                lifecycleScope.launch { repository().setState(KeepAwakeState.Error) }
+                lifecycleScope.launch {
+                    repository().setState(KeepAwakeState.Error)
+                    repository().setEndAt(0L)
+                }
             }
         }
     }
