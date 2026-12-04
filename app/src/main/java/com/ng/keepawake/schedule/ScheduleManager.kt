@@ -18,7 +18,16 @@ object ScheduleManager {
     suspend fun applyAndSchedule(context: Context) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
         val config = repository.getSchedule()
-        if (!config.enabled) { cancel(context); return }
+        if (!config.enabled) {
+            cancel(context)
+            if (repository.isScheduledSession()) {
+                context.sendBroadcast(
+                    Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java)
+                        .putExtra(com.ng.keepawake.service.KeepAwakeStopReceiver.EXTRA_SCHEDULED_ONLY, true)
+                )
+            }
+            return
+        }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
         when (ScheduleSessionPolicy.decide(active, repository.isEnabled(), repository.isScheduledSession())) {
             ScheduleSessionDecision.KEEP_MANUAL -> {
