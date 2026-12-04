@@ -134,11 +134,9 @@ class KeepAwakeService : Service() {
                 limited = false
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(true)))
                 notifyState()
-            } catch (_: SecurityException) {
-                failEngineLocked()
-            } catch (_: WindowManager.BadTokenException) {
-                failEngineLocked()
-            } catch (_: IllegalArgumentException) {
+            } catch (_: RuntimeException) {
+                // OEM WindowManager implementations throw different RuntimeException
+                // subclasses when overlay permission is revoked or the window is rejected.
                 failEngineLocked()
             }
         }
