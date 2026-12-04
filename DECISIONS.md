@@ -7,7 +7,7 @@
 ## Architecture decisions
 - Kotlin, Jetpack Compose Material 3, Glance, Preferences DataStore, Coroutines/StateFlow, Gradle Kotlin DSL and version catalog.
 - Foreground service owns runtime resources; persisted desired settings are repository-owned.
-- Preferred 1×1 non-touchable overlay with `FLAG_KEEP_SCREEN_ON`; bounded screen wake lock fallback when overlay access is absent.
+- Required 1×1 non-touchable overlay with `FLAG_KEEP_SCREEN_ON`. A weaker wake-lock fallback is not silently enabled; missing overlay access blocks start and directs the user to Settings.
 - Never override physical power-button screen-off or keyguard.
 - Optional permissions degrade gracefully. No ads, analytics, or network permission.
 
@@ -48,3 +48,13 @@
 - Haptics default on; theme defaults to System. Notification, overlay, usage, exact-alarm, and battery-optimization access remain user-controlled.
 - No Android emulator/device is attached to CI; device UI, tile, notification, widget, Doze, and OEM behavior still require physical/emulator validation.
 - Green verification run: https://github.com/FritzGilo69/KeepAwake/actions/runs/47294237543 (commit `e49422ebb9e29953027d3d56b43cc6c7801c1052`).
+
+
+## Reliability/UI corrective pass (2026-12-04)
+
+- Diagnosed Quick Settings state desynchronization: the old tile read DataStore's default in-memory StateFlow before restoring persisted state on a cold process. The tile now restores before toggling.
+- Replaced tile, widget, and notification stop-service launches with an explicit in-process stop BroadcastReceiver. This avoids background-service-start restrictions for stop actions.
+- Overlay access is now a hard precondition. Previous builds silently selected a timed wake lock and reported Limited; new builds do not start in that mode. Stale persisted Limited sessions are migrated to Off because the old process-owned wake lock cannot survive process death.
+- Added failure containment around foreground-service startup and OEM WindowManager overlay failures.
+- Replaced the single long scrolling page with Control, Automation, and Settings navigation and grouped cards.
+- Device crash reproduction is still pending a Logcat stack trace from the affected phone. Static code review identified and corrected the unsafe cold-start/state and background stop paths; do not treat this as proof of the user's exact crash signature.
