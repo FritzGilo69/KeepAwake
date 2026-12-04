@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
             val haptic = LocalHapticFeedback.current
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
             val setTimer: (Int) -> Unit = { minutes ->
+                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 durationMinutes = minutes
                 if (active) lifecycleScope.launch { repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), minutes)) }
             }
