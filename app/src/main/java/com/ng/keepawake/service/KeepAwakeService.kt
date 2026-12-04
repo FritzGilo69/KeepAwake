@@ -158,7 +158,8 @@ class KeepAwakeService : Service() {
         handler.removeCallbacks(perAppPoll)
         scope.launch {
             if ((application as NgKeepAwakeApp).repository.isPerAppEnabled()) {
-                foregroundAppTracker.onBackground(foregroundAppTracker.foregroundPackage)\n                lastUsageQuery = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+                foregroundAppTracker.onBackground(foregroundAppTracker.foregroundPackage)
+                lastUsageQuery = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
                 handler.postDelayed(perAppPoll, 2_000L)
             }
         }
