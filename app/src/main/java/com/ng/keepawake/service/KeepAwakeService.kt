@@ -215,7 +215,7 @@ class KeepAwakeService : Service() {
                     val minute = (endAt - now + 59_999L) / 60_000L
                     if (minute != lastNotifiedMinute) { lastNotifiedMinute = minute; notifyState() }
                 }
-                if (repository.isEnabled() && repository.state.value != KeepAwakeState.Paused &&
+                if (!TimerPolicy.isExpired(endAt, now) && repository.isEnabled() && repository.state.value != KeepAwakeState.Paused &&
                     Settings.canDrawOverlays(this@KeepAwakeService) != overlayPermissionGranted) startEngine()
             }
             handler.postDelayed(this, 5_000L)
