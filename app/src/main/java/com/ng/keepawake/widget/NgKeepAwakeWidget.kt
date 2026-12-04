@@ -61,6 +61,7 @@ class ToggleKeepAwakeAction : ActionCallback {
         if (active) {
             context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
         } else if (android.provider.Settings.canDrawOverlays(context)) {
+            repo.setEndAt(0L)
             repo.setScheduledSession(false)
             repo.setState(com.ng.keepawake.data.KeepAwakeState.On)
             try {
