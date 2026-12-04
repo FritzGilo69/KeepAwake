@@ -32,7 +32,7 @@ For a release build, copy `keystore.properties.example` to `keystore.properties`
 Enable installing apps from the source used to open the APK, install `app-debug.apk`, launch NG_KeepAwake, and grant only the optional permissions you want to use.
 
 ## Permissions and why
-- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Limited mode.
+- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Limited mode. Brightness dimming is available on the overlay path only; the fallback does not change system brightness or request WRITE_SETTINGS.
 - **Foreground service / special use**: allows the persistent user-started session to continue while the app is not foregrounded.
 - **Notifications** (`POST_NOTIFICATIONS`, Android 13+): ongoing status, turn-off action, timer status and boot-resume notice. Denial does not stop the service.
 - **Usage Access**: only for optional per-app mode to determine which selected app is foreground.
