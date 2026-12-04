@@ -112,6 +112,7 @@ class KeepAwakeService : Service() {
                 getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 KeepAwakeTileService.requestRefresh(this)
+                KeepAwakeWidgetUpdater.update(this)
                 stopSelf()
                 return
             }
