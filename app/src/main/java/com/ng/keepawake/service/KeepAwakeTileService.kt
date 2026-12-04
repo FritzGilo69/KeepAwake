@@ -50,6 +50,7 @@ class KeepAwakeTileService : TileService() {
                 return@launch
             }
 
+            repository.setState(com.ng.keepawake.data.KeepAwakeState.On)
             try {
                 ContextCompat.startForegroundService(
                     this@KeepAwakeTileService,
