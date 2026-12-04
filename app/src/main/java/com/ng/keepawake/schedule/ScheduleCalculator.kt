@@ -30,7 +30,7 @@ object ScheduleCalculator {
     fun nextEvent(nowMillis: Long, config: ScheduleConfig): ScheduleEvent? {
         if (!config.enabled || config.daysMask == 0) return null
         val candidates = mutableListOf<ScheduleEvent>()
-        for (offset in 0..8) {
+        for (offset in -1..8) {
             val start = Calendar.getInstance().apply {
                 timeInMillis = nowMillis
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
