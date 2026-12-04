@@ -1,6 +1,25 @@
 <resources>
     <string name="app_name">NG_KeepAwake</string>
     <string name="app_description">Keep your display awake when you need it.</string>
+    <string name="nav_control">Control</string>
+    <string name="nav_automation">Automation</string>
+    <string name="nav_settings">Settings</string>
+    <string name="control_active_hint">Your display will stay awake until you turn it off.</string>
+    <string name="control_idle_hint">One tap to keep the screen awake.</string>
+    <string name="turn_off_action">Turn screen awake off</string>
+    <string name="turn_on_action">Keep screen awake</string>
+    <string name="grant_overlay_action">Grant overlay access</string>
+    <string name="overlay_required_hint">Overlay access is required. Limited wake-lock mode is no longer started automatically.</string>
+    <string name="timer_subtitle">Choose when this session should end.</string>
+    <string name="quick_settings_title">Status bar control</string>
+    <string name="quick_settings_hint">Add the tile once. It will start and stop sessions even when the app is closed.</string>
+    <string name="power_rules_title">Power rules</string>
+    <string name="power_rules_hint">Automatically pause or stop to protect battery life.</string>
+    <string name="schedule_subtitle">Choose the days and hours when the screen may stay awake.</string>
+    <string name="permissions_title">Permissions</string>
+    <string name="permissions_subtitle">Only overlay access is required for full keep-awake mode. Other permissions are optional.</string>
+    <string name="overlay_granted">Overlay access granted</string>
+    <string name="appearance_title">Appearance and feedback</string>
     <string name="launcher_icon_description">NG_KeepAwake</string>
     <string name="notification_channel">NG_KeepAwake status</string>
     <string name="notification_active">Screen is being kept awake</string>
