@@ -7,4 +7,5 @@
 - Overlay permission is required before a keep-awake session can start; there is no wake-lock fallback.
 
 - The exact crash on the user's device cannot be conclusively attributed without its Logcat FATAL EXCEPTION stack trace. Static review found unsafe background stop-service launches from tile/widget/notification/schedule actions and uncontained service-start/overlay-window exceptions. Stop paths now use a receiver and service startup/overlay failures are contained.
-- The new three-tab UI, service-death recovery, per-app background transitions, and cold-start Quick Settings behavior still need validation on a physical device/emulator.
+- The new three-tab UI, service-death recovery, per-app background transitions, schedule/manual-session ownership, and cold-start Quick Settings behavior still need validation on a physical device/emulator.
+- Device-specific battery/charging transitions and exact/inexact alarm delivery have unit coverage for policy decisions but still require real-device validation across Android versions and OEMs.
