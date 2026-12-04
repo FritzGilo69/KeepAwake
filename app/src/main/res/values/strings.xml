@@ -50,4 +50,13 @@
     <string name="resume_after_boot">Tap to resume your keep-awake session</string>
     <string name="widget_description">NG_KeepAwake screen toggle</string>
     <string name="widget_turn_on">Turn on</string>
+    <string name="per_app_mode">Only keep awake in selected apps</string>
+    <string name="per_app_tradeoff">Usage Access is polled every 2 seconds only while this mode is active. Frequent checks can increase battery use. Select at least one app.</string>
+    <string name="day_sun">S</string>
+    <string name="day_mon">M</string>
+    <string name="day_tue">T</string>
+    <string name="day_wed">W</string>
+    <string name="day_thu">T</string>
+    <string name="day_fri">F</string>
+    <string name="day_sat">S</string>
 </resources>
