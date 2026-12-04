@@ -18,6 +18,13 @@ object ScheduleManager {
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
         if (active) repository.setEndAt(0L)
+        if (active && !Settings.canDrawOverlays(context)) {
+            repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
+            repository.setEndAt(0L)
+            com.ng.keepawake.BootReceiver.showResumeNotification(context)
+            scheduleNext(context, config)
+            return
+        }
         if (active) {
             val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
                 .setAction(com.ng.keepawake.service.KeepAwakeIntents.ACTION_START)
