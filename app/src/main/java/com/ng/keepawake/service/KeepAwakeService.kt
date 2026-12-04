@@ -138,7 +138,7 @@ class KeepAwakeService : Service() {
                         }
                         lastUsageQuery = now
                         val selected = repo.getSelectedApps()
-                        val foregroundAllowed = lastForegroundPackage in selected
+                        val foregroundAllowed = lastForegroundPackage?.let { it in selected } == true
                         if (!foregroundAllowed && (repo.state.value == KeepAwakeState.On || repo.state.value == KeepAwakeState.Limited)) pauseEngine()
                         else if (foregroundAllowed && repo.state.value == KeepAwakeState.Paused) startEngine()
                     } catch (_: SecurityException) {
