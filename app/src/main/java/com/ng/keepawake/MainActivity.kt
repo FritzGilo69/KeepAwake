@@ -49,6 +49,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -294,15 +296,19 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 SectionCard(title = getString(R.string.quick_settings_title), subtitle = getString(R.string.quick_settings_hint)) {
-                                    Button(onClick = { addQuickSettingsTile() }, modifier = Modifier.fillMaxWidth()) {
-                                        Text(getString(R.string.add_tile))
+                                    if (Build.VERSION.SDK_INT >= 33) {
+                                        Button(onClick = { addQuickSettingsTile() }, modifier = Modifier.fillMaxWidth()) {
+                                            Text(getString(R.string.add_tile))
+                                        }
+                                    } else {
+                                        Text(getString(R.string.quick_settings_manual_hint), style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
 
                             1 -> {
                                 SectionCard(title = getString(R.string.power_rules_title), subtitle = getString(R.string.power_rules_hint)) {
-                                    SettingSwitch(getString(R.string.charging_only), chargingOnly) { value ->
+                                    SettingSwitch(getString(R.string.charging_only), chargingOnly, haptics) { value ->
                                         lifecycleScope.launch {
                                             repository.setChargingOnly(value)
                                             updateRunningService(active)
@@ -321,13 +327,13 @@ class MainActivity : ComponentActivity() {
                                         valueRange = 0f..50f,
                                         steps = 49
                                     )
-                                    SettingSwitch(getString(R.string.dim_mode), dim) { value ->
+                                    SettingSwitch(getString(R.string.dim_mode), dim, haptics) { value ->
                                         lifecycleScope.launch { repository.setDim(value); updateRunningService(active) }
                                     }
                                 }
 
                                 SectionCard(title = getString(R.string.schedule_title), subtitle = getString(R.string.schedule_subtitle)) {
-                                    SettingSwitch(getString(R.string.schedule_enabled), scheduleEnabled) { value ->
+                                    SettingSwitch(getString(R.string.schedule_enabled), scheduleEnabled, haptics) { value ->
                                         lifecycleScope.launch(Dispatchers.IO) {
                                             repository.setSchedule(value, scheduleDays, scheduleStartValue, scheduleEndValue)
                                             ScheduleManager.applyAndSchedule(this@MainActivity)
@@ -398,7 +404,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 SectionCard(title = getString(R.string.per_app_mode), subtitle = getString(R.string.per_app_tradeoff)) {
-                                    SettingSwitch(getString(R.string.per_app_mode), perAppEnabled) { value ->
+                                    SettingSwitch(getString(R.string.per_app_mode), perAppEnabled, haptics) { value ->
                                         lifecycleScope.launch {
                                             repository.setPerAppEnabled(value)
                                             updateRunningService(active)
@@ -428,7 +434,7 @@ class MainActivity : ComponentActivity() {
                                                 label = { Text(getString(label)) })
                                         }
                                     }
-                                    SettingSwitch(getString(R.string.haptics), haptics) { value ->
+                                    SettingSwitch(getString(R.string.haptics), haptics, haptics) { value ->
                                         lifecycleScope.launch { repository.setHaptics(value) }
                                     }
                                 }
@@ -444,7 +450,25 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         overlayAllowedState = Settings.canDrawOverlays(this)
-        lifecycleScope.launch { (application as NgKeepAwakeApp).repository.restore() }
+        lifecycleScope.launch {
+            val repo = (application as NgKeepAwakeApp).repository
+            repo.restore()
+            if (repo.isEnabled() && !KeepAwakeService.isRunning(this@MainActivity)) {
+                if (Settings.canDrawOverlays(this@MainActivity)) {
+                    try {
+                        ContextCompat.startForegroundService(
+                            this@MainActivity,
+                            Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_START)
+                        )
+                    } catch (_: RuntimeException) {
+                        repo.setState(KeepAwakeState.Error)
+                    }
+                } else {
+                    repo.setState(KeepAwakeState.Error)
+                    repo.setEndAt(0L)
+                }
+            }
+        }
     }
 
     private fun addQuickSettingsTile() {
@@ -466,7 +490,16 @@ class MainActivity : ComponentActivity() {
     private fun repository() = (application as NgKeepAwakeApp).repository
 
     private fun updateRunningService(active: Boolean) {
-        if (active) startService(Intent(this, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
+        if (active) {
+            try {
+                ContextCompat.startForegroundService(
+                    this,
+                    Intent(this, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE)
+                )
+            } catch (_: RuntimeException) {
+                lifecycleScope.launch { repository().setState(KeepAwakeState.Error) }
+            }
+        }
     }
 }
 
@@ -486,9 +519,21 @@ private fun SectionCard(
 }
 
 @Composable
-private fun SettingSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun SettingSwitch(
+    label: String,
+    checked: Boolean,
+    hapticsEnabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = { value ->
+                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(value)
+            }
+        )
     }
 }
