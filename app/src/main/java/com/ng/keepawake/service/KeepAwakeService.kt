@@ -36,10 +36,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.launch
 
 class KeepAwakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val engineMutex = Mutex()
     private val handler = Handler(Looper.getMainLooper())
     private var overlay: View? = null
     private var overlayParams: LayoutParams? = null
@@ -85,7 +88,7 @@ class KeepAwakeService : Service() {
         else startForeground(KeepAwakeNotification.NOTIFICATION_ID, notification)
     }
 
-    private suspend fun startEngine() {
+    private suspend fun startEngine() = engineMutex.withLock {
         releaseResources()
         val power = getSystemService(PowerManager::class.java)
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -189,7 +192,7 @@ class KeepAwakeService : Service() {
         }
     }
 
-    private suspend fun pauseEngine() {
+    private suspend fun pauseEngine() = engineMutex.withLock {
         releaseResources()
         val repo = (application as NgKeepAwakeApp).repository
         repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Pause))
@@ -258,13 +261,15 @@ class KeepAwakeService : Service() {
     private fun stopEngine() {
         releaseResources()
         scope.launch {
-            val repo = (application as NgKeepAwakeApp).repository
-            repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
-            repo.setEndAt(0L)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
-            KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
-            stopSelf()
+            engineMutex.withLock {
+                val repo = (application as NgKeepAwakeApp).repository
+                repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
+                repo.setEndAt(0L)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
+                KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
+                stopSelf()
+            }
         }
     }
 
