@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">NG_KeepAwake</string>
+    <string name="app_description">Keep your display awake when you need it.</string>
+    <string name="launcher_icon_description">NG_KeepAwake</string>
+</resources>

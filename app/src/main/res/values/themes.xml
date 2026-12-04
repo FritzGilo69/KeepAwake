@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.NgKeepAwake" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/ng_navy</item>
+        <item name="android:navigationBarColor">@color/ng_navy</item>
+        <item name="android:windowSplashScreenBackground">@color/ng_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.NgKeepAwake</item>
+    </style>
+</resources>
