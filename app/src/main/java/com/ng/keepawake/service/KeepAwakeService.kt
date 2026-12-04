@@ -94,10 +94,18 @@ class KeepAwakeService : Service() {
         }
         scope.launch {
             val repository = (application as NgKeepAwakeApp).repository
+            repository.restore()
             // A stop request may arrive while startForegroundService is still being
             // delivered. Re-check desired state before creating the keep-screen-on window.
             if (repository.isEnabled()) {
-                startEngine()
+                // Paused is a persisted user/policy state. A sticky restart must not
+                // silently turn a paused session back on.
+                if (repository.state.value == KeepAwakeState.Paused) {
+                    releaseResources()
+                    notifyState()
+                } else {
+                    startEngine()
+                }
                 registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::handleBattery)
                 updatePerAppPolling()
             } else stopSelf(startId)
@@ -149,6 +157,8 @@ class KeepAwakeService : Service() {
                 limited = false
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Start(true)))
                 notifyState()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: RuntimeException) {
                 // OEM WindowManager implementations throw different RuntimeException
                 // subclasses when overlay permission is revoked or the window is rejected.
