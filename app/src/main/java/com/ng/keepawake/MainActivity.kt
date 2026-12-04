@@ -214,6 +214,7 @@ class MainActivity : ComponentActivity() {
                                                 } else {
                                                     lifecycleScope.launch {
                                                         repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), durationMinutes))
+                                                        repository.setState(KeepAwakeState.On)
                                                         try {
                                                             ContextCompat.startForegroundService(
                                                                 this@MainActivity,
