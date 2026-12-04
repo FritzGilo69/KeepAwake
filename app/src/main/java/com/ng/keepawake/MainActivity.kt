@@ -40,6 +40,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,6 +68,7 @@ import com.ng.keepawake.service.KeepAwakeTileService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private var overlayAllowedState by mutableStateOf(false)
     private val notificationPermission =
@@ -353,7 +356,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                     Text(getString(R.string.schedule_start, scheduleStartValue / 60, scheduleStartValue % 60))
                                     Slider(value = scheduleStartValue.toFloat(), onValueChange = { scheduleStartValue = it.toInt() },
-                                        onValueChangeFinished = { saveSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue) },
+                                        onValueChangeFinished = { lifecycleScope.launch { saveSchedule(scheduleEnabled, scheduleDays, scheduleStartValue, scheduleEndValue) } },
                                         valueRange = 0f..1439f)
                                     Text(getString(R.string.schedule_end, scheduleEndValue / 60, scheduleEndValue % 60))
                                     Slider(value = scheduleEndValue.toFloat(), onValueChange = { scheduleEndValue = it.toInt() },
@@ -458,11 +461,7 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun saveSchedule(enabled: Boolean, days: Int, start: Int, end: Int) {
         repository().setSchedule(enabled, days, start, end)
-        withContextMain { ScheduleManager.applyAndSchedule(this) }
-    }
-
-    private suspend fun withContextMain(block: suspend () -> Unit) {
-        kotlinx.coroutines.withContext(Dispatchers.Main) { block() }
+        ScheduleManager.applyAndSchedule(this)
     }
 
     private fun repository() = (application as NgKeepAwakeApp).repository
