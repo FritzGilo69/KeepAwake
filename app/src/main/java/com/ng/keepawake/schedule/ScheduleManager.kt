@@ -26,6 +26,7 @@ object ScheduleManager {
             return
         }
         if (active) {
+            repository.setState(com.ng.keepawake.data.KeepAwakeState.On)
             val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
                 .setAction(com.ng.keepawake.service.KeepAwakeIntents.ACTION_START)
             try {
