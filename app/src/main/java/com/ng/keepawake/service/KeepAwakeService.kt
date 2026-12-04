@@ -54,7 +54,7 @@ class KeepAwakeService : Service() {
     private var overlayPermissionGranted = false
     private var receiverRegistered = false
     private var lastUsageQuery = System.currentTimeMillis() - 10_000L
-    private var lastForegroundPackage: String? = null
+    private val foregroundAppTracker = ForegroundAppTracker()
     private var isCurrentlyCharging = true
     private var lastNotifiedMinute: Long = -1L
 
@@ -185,14 +185,18 @@ class KeepAwakeService : Service() {
                         val event = UsageEvents.Event()
                         while (events.hasNextEvent()) {
                             events.getNextEvent(event)
-                            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-                                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                                lastForegroundPackage = event.packageName
+                            when (event.eventType) {
+                                UsageEvents.Event.ACTIVITY_RESUMED,
+                                UsageEvents.Event.MOVE_TO_FOREGROUND ->
+                                    foregroundAppTracker.onForeground(event.packageName)
+                                UsageEvents.Event.ACTIVITY_PAUSED,
+                                UsageEvents.Event.MOVE_TO_BACKGROUND ->
+                                    foregroundAppTracker.onBackground(event.packageName)
                             }
                         }
                         lastUsageQuery = now
                         val selected = repo.getSelectedApps()
-                        val foregroundAllowed = lastForegroundPackage?.let { it in selected } == true
+                        val foregroundAllowed = foregroundAppTracker.foregroundPackage?.let { it in selected } == true
                         if (!foregroundAllowed && (repo.state.value == KeepAwakeState.On || repo.state.value == KeepAwakeState.Limited)) pauseEngine()
                         else if (foregroundAllowed && repo.state.value == KeepAwakeState.Paused && (!repo.isChargingOnly() || isCurrentlyCharging)) startEngine()
                     } catch (_: SecurityException) {
