@@ -7,6 +7,8 @@
     <string name="notification_limited">Limited mode — overlay access unavailable</string>
     <string name="notification_paused">Paused until the required app or charging condition resumes</string>
     <string name="notification_remaining">Screen awake · %1$d min remaining</string>
+    <string name="notification_limited_remaining">Limited mode · %1$d min remaining</string>
+    <string name="notification_paused_remaining">Paused · %1$d min remaining</string>
     <string name="action_turn_off">Turn off</string>
     <string name="status_off">Off</string>
     <string name="status_on">On</string>
