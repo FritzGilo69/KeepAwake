@@ -51,6 +51,7 @@ class KeepAwakeService : Service() {
     private var overlayParams: LayoutParams? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var limited = false
+    private var overlayPermissionGranted = false
     private var receiverRegistered = false
     private var lastUsageQuery = System.currentTimeMillis() - 10_000L
     private var lastForegroundPackage: String? = null
@@ -96,7 +97,8 @@ class KeepAwakeService : Service() {
         val power = getSystemService(PowerManager::class.java)
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val dimScreen = (application as NgKeepAwakeApp).repository.isDim() || power.isPowerSaveMode || audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
-        limited = !Settings.canDrawOverlays(this)
+        overlayPermissionGranted = Settings.canDrawOverlays(this)
+        limited = !overlayPermissionGranted
         if (!limited) {
             try {
                 withContext(Dispatchers.Main) {
