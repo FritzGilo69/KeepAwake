@@ -475,7 +475,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val repo = (application as NgKeepAwakeApp).repository
             repo.restore()
-            if (repo.isEnabled() && !KeepAwakeService.isRunning(this@MainActivity)) {
+            // Reconcile scheduled ownership before recovering a dead service; otherwise
+            // opening the UI after a missed end alarm could resurrect an expired schedule.
+            ScheduleManager.applyAndSchedule(this@MainActivity)
+            if (repo.isEnabled() && !repo.isScheduledSession() && !KeepAwakeService.isRunning(this@MainActivity)) {
                 if (Settings.canDrawOverlays(this@MainActivity)) {
                     try {
                         ContextCompat.startForegroundService(
