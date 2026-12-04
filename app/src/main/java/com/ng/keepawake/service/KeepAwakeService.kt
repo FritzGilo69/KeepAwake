@@ -2,8 +2,13 @@ package com.ng.keepawake.service
 
 import android.app.Service
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -13,9 +18,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.content.Context
 import android.view.WindowManager.LayoutParams
-import android.content.pm.ServiceInfo
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.KeepAwakeState
 import kotlinx.coroutines.CoroutineScope
@@ -30,22 +33,31 @@ class KeepAwakeService : Service() {
     private var overlay: View? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var limited = false
+    private var receiverRegistered = false
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_BATTERY_CHANGED) handleBattery(intent)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         KeepAwakeNotification.createChannel(this)
+        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        receiverRegistered = true
+        handler.post(timerCheck)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        if (action == KeepAwakeIntents.ACTION_STOP) {
+        if (intent?.action == KeepAwakeIntents.ACTION_STOP) {
             stopEngine()
             return START_NOT_STICKY
         }
         startForegroundCompat(KeepAwakeNotification.build(this, false))
         scope.launch {
             val repository = (application as NgKeepAwakeApp).repository
-            if (action == KeepAwakeIntents.ACTION_START || repository.isEnabled()) {
+            if (intent?.action == KeepAwakeIntents.ACTION_START || repository.isEnabled()) {
                 repository.setState(KeepAwakeState.On)
                 startEngine()
             } else stopSelf(startId)
@@ -78,11 +90,45 @@ class KeepAwakeService : Service() {
         val current = if (limited) KeepAwakeState.Limited else KeepAwakeState.On
         scope.launch {
             (application as NgKeepAwakeApp).repository.setState(current)
-            getSystemService(NotificationManager::class.java).notify(
-                KeepAwakeNotification.NOTIFICATION_ID,
-                KeepAwakeNotification.build(this@KeepAwakeService, limited)
-            )
-            KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
+            notifyState()
+        }
+    }
+
+    private fun handleBattery(intent: Intent) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+        val percent = if (level >= 0) level * 100 / scale else 100
+        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val charging = plugged || status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        scope.launch {
+            val repo = (application as NgKeepAwakeApp).repository
+            val threshold = repo.getBatteryThreshold()
+            if (threshold > 0 && percent <= threshold) {
+                stopEngine()
+            } else if (repo.isEnabled() && repo.isChargingOnly() && !charging) {
+                pauseEngine()
+            } else if (repo.isEnabled() && repo.isChargingOnly() && charging && repo.state.value == KeepAwakeState.Paused) {
+                startEngine()
+            }
+        }
+    }
+
+    private fun pauseEngine() {
+        releaseResources()
+        scope.launch {
+            (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Paused)
+            notifyState()
+        }
+    }
+
+    private val timerCheck = object : Runnable {
+        override fun run() {
+            scope.launch {
+                val endAt = (application as NgKeepAwakeApp).repository.getEndAt()
+                if (endAt > 0L && System.currentTimeMillis() >= endAt) stopEngine()
+            }
+            handler.postDelayed(this, 5_000L)
         }
     }
 
@@ -100,10 +146,19 @@ class KeepAwakeService : Service() {
         }
     }
 
+    private fun notifyState() {
+        getSystemService(NotificationManager::class.java).notify(
+            KeepAwakeNotification.NOTIFICATION_ID,
+            KeepAwakeNotification.build(this, limited)
+        )
+        KeepAwakeTileService.requestRefresh(this)
+    }
+
     private fun stopEngine() {
         releaseResources()
         scope.launch {
             (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Off)
+            (application as NgKeepAwakeApp).repository.setEndAt(0L)
             stopForeground(STOP_FOREGROUND_REMOVE)
             KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
             stopSelf()
@@ -120,6 +175,8 @@ class KeepAwakeService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(timerCheck)
+        if (receiverRegistered) try { unregisterReceiver(batteryReceiver) } catch (_: IllegalArgumentException) { }
         releaseResources()
         scope.cancel()
         super.onDestroy()

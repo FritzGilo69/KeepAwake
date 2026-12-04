@@ -5,6 +5,7 @@
     <string name="notification_channel">NG_KeepAwake status</string>
     <string name="notification_active">Screen is being kept awake</string>
     <string name="notification_limited">Limited mode — overlay access unavailable</string>
+    <string name="notification_paused">Paused until charging resumes</string>
     <string name="action_turn_off">Turn off</string>
     <string name="status_off">Off</string>
     <string name="status_on">On</string>
@@ -15,5 +16,9 @@
     <string name="overlay_explanation">Allow display-over-other-apps access for the preferred invisible 1×1 keep-screen-on window. If you decline, a time-limited wake lock is used instead.</string>
     <string name="allow_overlay">Allow overlay access</string>
     <string name="add_tile">Add Quick Settings tile</string>
-    <string name="tile_add_result">Quick Settings tile request result: %1$s</string>
+    <string name="timer_title">Auto-off timer</string>
+    <string name="timer_never">Never</string>
+    <string name="timer_custom">Custom minutes: %1$d</string>
+    <string name="charging_only">Only while charging</string>
+    <string name="battery_limit">Turn off at battery %1$d%% (0 disables)</string>
 </resources>
