@@ -46,6 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -128,7 +130,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.turn_on), modifier = Modifier.weight(1f))
-                            Switch(checked = active, onCheckedChange = { enabled ->
+                            Switch(checked = active, modifier = Modifier.semantics { contentDescription = getString(R.string.turn_on) }, onCheckedChange = { enabled ->
                                 if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 lifecycleScope.launch {
                                     repository.setEndAt(if (enabled && durationMinutes > 0) System.currentTimeMillis() + durationMinutes * 60_000L else 0L)
@@ -160,7 +162,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.charging_only), modifier = Modifier.weight(1f))
-                            Switch(checked = chargingOnly, onCheckedChange = { value -> lifecycleScope.launch { repository.setChargingOnly(value); if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE)) } })
+                            Switch(checked = chargingOnly, modifier = Modifier.semantics { contentDescription = getString(R.string.charging_only) }, onCheckedChange = { value -> lifecycleScope.launch { repository.setChargingOnly(value); if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE)) } })
                         }
                         Text(getString(R.string.battery_limit, batteryLimitValue))
                         Slider(
@@ -177,14 +179,14 @@ class MainActivity : ComponentActivity() {
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.dim_mode), modifier = Modifier.weight(1f))
-                            Switch(checked = dim, onCheckedChange = { value ->
+                            Switch(checked = dim, modifier = Modifier.semantics { contentDescription = getString(R.string.dim_mode) }, onCheckedChange = { value ->
                                 lifecycleScope.launch { repository.setDim(value) }
                                 if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
                             })
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.haptics), modifier = Modifier.weight(1f))
-                            Switch(checked = haptics, onCheckedChange = { value -> lifecycleScope.launch { repository.setHaptics(value) } })
+                            Switch(checked = haptics, modifier = Modifier.semantics { contentDescription = getString(R.string.haptics) }, onCheckedChange = { value -> lifecycleScope.launch { repository.setHaptics(value) } })
                         }
                         Text(getString(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,7 +197,7 @@ class MainActivity : ComponentActivity() {
                         Text(getString(R.string.schedule_title), style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.schedule_enabled), modifier = Modifier.weight(1f))
-                            Switch(checked = scheduleEnabled, onCheckedChange = { value ->
+                            Switch(checked = scheduleEnabled, modifier = Modifier.semantics { contentDescription = getString(R.string.schedule_enabled) }, onCheckedChange = { value ->
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     repository.setSchedule(value, scheduleDays, scheduleStart, scheduleEnd)
                                     ScheduleManager.applyAndSchedule(this@MainActivity)
@@ -250,7 +252,7 @@ class MainActivity : ComponentActivity() {
                         Button(onClick = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) { Text(getString(R.string.usage_access)) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.per_app_mode), modifier = Modifier.weight(1f))
-                            Switch(checked = perAppEnabled, onCheckedChange = { value ->
+                            Switch(checked = perAppEnabled, modifier = Modifier.semantics { contentDescription = getString(R.string.per_app_mode) }, onCheckedChange = { value ->
                                 lifecycleScope.launch {
                                     repository.setPerAppEnabled(value)
                                     if (active) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
@@ -261,7 +263,7 @@ class MainActivity : ComponentActivity() {
                         launchableApps.forEach { (appPackage, appLabel) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(appLabel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                Checkbox(checked = appPackage in selectedApps, onCheckedChange = { checked ->
+                                Checkbox(checked = appPackage in selectedApps, modifier = Modifier.semantics { contentDescription = getString(R.string.select_app, appLabel) }, onCheckedChange = { checked ->
                                     lifecycleScope.launch {
                                         repository.setSelectedApps(if (checked) selectedApps + appPackage else selectedApps - appPackage)
                                         if (active && perAppEnabled) startService(Intent(this@MainActivity, KeepAwakeService::class.java).setAction(KeepAwakeIntents.ACTION_UPDATE))
