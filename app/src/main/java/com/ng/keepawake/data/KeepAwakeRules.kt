@@ -25,7 +25,7 @@ sealed interface KeepAwakeEvent {
 
 object KeepAwakeStateMachine {
     fun reduce(current: KeepAwakeState, event: KeepAwakeEvent): KeepAwakeState = when (event) {
-        is KeepAwakeEvent.Start -> if (event.overlayAvailable) KeepAwakeState.On else KeepAwakeState.Limited
+        is KeepAwakeEvent.Start -> if (event.overlayAvailable) KeepAwakeState.On else KeepAwakeState.Error
         KeepAwakeEvent.Pause -> if (current == KeepAwakeState.On || current == KeepAwakeState.Limited) KeepAwakeState.Paused else current
         KeepAwakeEvent.Stop -> KeepAwakeState.Off
         KeepAwakeEvent.Fail -> KeepAwakeState.Error
