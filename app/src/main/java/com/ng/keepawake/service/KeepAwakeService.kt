@@ -7,6 +7,7 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -257,10 +258,12 @@ class KeepAwakeService : Service() {
 
     private suspend fun notifyState() {
         val repo = (application as NgKeepAwakeApp).repository
-        getSystemService(NotificationManager::class.java).notify(
-            KeepAwakeNotification.NOTIFICATION_ID,
-            KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
-        )
+        if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            getSystemService(NotificationManager::class.java).notify(
+                KeepAwakeNotification.NOTIFICATION_ID,
+                KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
+            )
+        }
         KeepAwakeTileService.requestRefresh(this)
         KeepAwakeWidgetUpdater.update(this)
     }
