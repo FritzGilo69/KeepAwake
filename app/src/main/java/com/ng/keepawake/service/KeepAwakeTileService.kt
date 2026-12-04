@@ -100,6 +100,7 @@ class KeepAwakeTileService : TileService() {
             }
             if (Build.VERSION.SDK_INT >= 29) {
                 tile.subtitle = when {
+                    enabled && serviceRunning && repository.state.value == com.ng.keepawake.data.KeepAwakeState.Paused -> getString(R.string.tile_paused)
                     enabled && serviceRunning -> getString(R.string.tile_on)
                     !overlayAllowed -> getString(R.string.tile_permission_required)
                     else -> getString(R.string.tile_off)
