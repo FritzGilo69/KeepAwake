@@ -47,6 +47,24 @@ class ScheduleCalculatorTest {
         }
     }
 
+    @Test fun nextEventFindsEndOfOvernightWindowStartedYesterday() {
+        val previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val mondayLate = Calendar.getInstance().apply {
+                set(2026, Calendar.DECEMBER, 7, 23, 30, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val mondayOnly = 1 shl (Calendar.MONDAY - Calendar.SUNDAY)
+            val config = ScheduleConfig(true, mondayOnly, 22 * 60, 2 * 60)
+            val next = ScheduleCalculator.nextEvent(mondayLate, config)
+            assertTrue(next != null)
+            assertTrue(!next!!.starts)
+            assertEquals(mondayLate + 150 * 60 * 1000L, next.atMillis)
+        } finally {
+            TimeZone.setDefault(previous)
+        }
+    }
+
     @Test fun disabledScheduleHasNoEvent() {
         assertEquals(null, ScheduleCalculator.nextEvent(System.currentTimeMillis(), ScheduleConfig(false, 127, 500, 900)))
     }
