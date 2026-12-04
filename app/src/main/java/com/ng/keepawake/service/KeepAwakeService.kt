@@ -1,6 +1,7 @@
 package com.ng.keepawake.service
 
 import android.app.Service
+import android.media.AudioManager
 import android.app.NotificationManager
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
@@ -41,6 +42,7 @@ class KeepAwakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val handler = Handler(Looper.getMainLooper())
     private var overlay: View? = null
+    private var overlayParams: LayoutParams? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var limited = false
     private var receiverRegistered = false
@@ -85,7 +87,9 @@ class KeepAwakeService : Service() {
 
     private suspend fun startEngine() {
         releaseResources()
-        val dimScreen = (application as NgKeepAwakeApp).repository.isDim()
+        val power = getSystemService(PowerManager::class.java)
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val dimScreen = (application as NgKeepAwakeApp).repository.isDim() || power.isPowerSaveMode || audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
         limited = !Settings.canDrawOverlays(this)
         if (!limited) {
             try {
@@ -95,6 +99,7 @@ class KeepAwakeService : Service() {
                     LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
                     PixelFormat.TRANSLUCENT
                 ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = if (dimScreen) 0.05f else -1f }
+                overlayParams = params
                 overlay = View(this).also { wm.addView(it, params) }
             } catch (_: RuntimeException) { limited = true; overlay = null }
         }
@@ -186,6 +191,7 @@ class KeepAwakeService : Service() {
     private val timerCheck = object : Runnable {
         override fun run() {
             scope.launch {
+                refreshOverlayBrightness()
                 val endAt = (application as NgKeepAwakeApp).repository.getEndAt()
                 val now = System.currentTimeMillis()
                 if (TimerPolicy.isExpired(endAt, now)) stopEngine()
@@ -196,6 +202,26 @@ class KeepAwakeService : Service() {
                 if (Settings.canDrawOverlays(this@KeepAwakeService) != !limited) startEngine()
             }
             handler.postDelayed(this, 5_000L)
+        }
+    }
+
+    private fun refreshOverlayBrightness() {
+        val repo = (application as NgKeepAwakeApp).repository
+        scope.launch {
+            val power = getSystemService(PowerManager::class.java)
+            val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val dim = repo.isDim() || power.isPowerSaveMode ||
+                audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
+            val brightness = if (dim) 0.05f else -1f
+            handler.post {
+                val params = overlayParams
+                val view = overlay
+                if (params != null && view != null && params.screenBrightness != brightness) {
+                    params.screenBrightness = brightness
+                    try { (getSystemService(WINDOW_SERVICE) as WindowManager).updateViewLayout(view, params) }
+                    catch (_: RuntimeException) { }
+                }
+            }
         }
     }
 
@@ -238,6 +264,7 @@ class KeepAwakeService : Service() {
         handler.removeCallbacks(renewWakeLock)
         overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: RuntimeException) { } }
         overlay = null
+        overlayParams = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         limited = false
