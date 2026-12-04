@@ -5,7 +5,6 @@ import androidx.core.content.ContextCompat
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionRunCallback
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
@@ -14,12 +13,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.padding
 import androidx.glance.material3.Button
 import androidx.glance.text.Text
-import androidx.glance.unit.ColorProvider
-import androidx.glance.color.ColorProvider
 import androidx.glance.GlanceTheme
-import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.glance.currentState
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.layout.fillMaxWidth
