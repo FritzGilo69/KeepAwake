@@ -7,3 +7,9 @@ local.properties
 .DS_Store
 *.jks
 *.keystore
+
+keystore.properties
+*.p12
+*.pfx
+*.pem
+*.key
