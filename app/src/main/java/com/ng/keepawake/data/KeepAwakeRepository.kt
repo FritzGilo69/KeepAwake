@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ class KeepAwakeRepository(private val context: Context) {
     private val scheduleDaysKey = intPreferencesKey("schedule_days")
     private val scheduleStartKey = intPreferencesKey("schedule_start")
     private val scheduleEndKey = intPreferencesKey("schedule_end")
+    private val perAppEnabledKey = booleanPreferencesKey("per_app_enabled")
+    private val selectedAppsKey = stringSetPreferencesKey("selected_apps")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
@@ -41,6 +44,8 @@ class KeepAwakeRepository(private val context: Context) {
     val scheduleDays: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleDaysKey] ?: 62 }
     val scheduleStart: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleStartKey] ?: 540 }
     val scheduleEnd: Flow<Int> = context.keepAwakeStore.data.map { it[scheduleEndKey] ?: 1020 }
+    val perAppEnabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[perAppEnabledKey] ?: false }
+    val selectedApps: Flow<Set<String>> = context.keepAwakeStore.data.map { it[selectedAppsKey] ?: emptySet() }
 
     suspend fun restore() {
         val prefs = context.keepAwakeStore.data.first()
