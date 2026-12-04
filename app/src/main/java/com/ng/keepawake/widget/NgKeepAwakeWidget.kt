@@ -26,8 +26,8 @@ class NgKeepAwakeWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: android.content.Context, id: GlanceId) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
         repository.restore()
-        val active = repository.isEnabled() && KeepAwakeService.isRunning(context)
         val serviceRunning = KeepAwakeService.isRunning(context)
+        val active = repository.isEnabled() && serviceRunning
         val status = when {
             repository.isEnabled() && !serviceRunning -> R.string.status_error
             else -> when (repository.state.value) {
