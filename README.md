@@ -3,8 +3,7 @@
 NG_KeepAwake is a native Android screen-awake utility. Its primary control is available in the app and Quick Settings; it also provides an ongoing notification and a home-screen widget.
 
 ## Features
-- Invisible 1×1 application overlay using `FLAG_KEEP_SCREEN_ON`; if overlay access is unavailable, a bounded screen wake lock is renewed while active and the UI reports Limited mode.
-- Foreground service with Android 14+ special-use declaration.
+- Invisible 1×1 application overlay using `FLAG_KEEP_SCREEN_ON`; if overlay access is unavailable, a bounded screen wake lock is renewed while active and the UI reports Overlay access is required for the full keep-awake engine; no automatic Limited fallback is started.nd service with Android 14+ special-use declaration.
 - Quick Settings tile, persistent notification, and Glance home-screen widget.
 - Auto-off timer presets and custom duration; charging-only mode and low-battery auto-off.
 - Optional weekly schedule with exact-alarm or inexact fallback.
@@ -32,7 +31,7 @@ For a release build, copy `keystore.properties.example` to `keystore.properties`
 Enable installing apps from the source used to open the APK, then install `app-debug.apk` and launch NG_KeepAwake. Alternatively run `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Grant only the optional permissions you want to use.
 
 ## Permissions and why
-- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Limited mode. Brightness dimming is available on the overlay path only; the fallback does not change system brightness or request WRITE_SETTINGS.
+- **Display over other apps** (`SYSTEM_ALERT_WINDOW`): preferred 1×1 non-touchable keep-screen-on overlay. Without it, the app falls back to a timed screen wake lock and reports Overlay access is required for the full keep-awake engine; no automatic Limited fallback is started.ness dimming is available on the overlay path only; the fallback does not change system brightness or request WRITE_SETTINGS.
 - **Foreground service / special use**: allows the persistent user-started session to continue while the app is not foregrounded.
 - **Notifications** (`POST_NOTIFICATIONS`, Android 13+): ongoing status, turn-off action, timer status and boot-resume notice. Denial does not stop the service.
 - **Usage Access**: only for optional per-app mode to determine which selected app is foreground.
@@ -51,3 +50,12 @@ Some OEMs aggressively stop foreground services. If sessions stop unexpectedly, 
 
 ## Store artwork
 Run `python -m pip install cairosvg && python scripts/generate_store_icon.py` to generate `artifacts/NG_KeepAwake-512.png` from the canonical vector source.
+
+
+## Reliability and interface update (December 2026)
+
+- Quick Settings now restores persisted state before deciding whether to start or stop, so it can operate after Android has killed the app process.
+- Tile, notification, and widget stop actions use an explicit broadcast receiver. They no longer try to start a background service just to stop one.
+- The tile opens the app only when overlay permission is missing; once permission is granted, it starts the service directly without requiring the app UI to be open.
+- Overlay permission is now required to start a session. The app no longer silently enters Limited wake-lock mode.
+- The interface is organized into Control, Automation, and Settings tabs.
