@@ -29,6 +29,9 @@ class KeepAwakeRulesTest {
         assertTrue(BatteryPolicy.shouldPause(true, false))
         assertFalse(BatteryPolicy.shouldPause(true, true))
         assertFalse(BatteryPolicy.shouldPause(false, false))
+        assertTrue(BatteryPolicy.shouldRemainPaused(true, false, false))
+        assertTrue(BatteryPolicy.shouldRemainPaused(false, true, true))
+        assertFalse(BatteryPolicy.shouldRemainPaused(false, true, false))
     }
 
     @Test fun stateMachineRequiresOverlayAndSupportsPauseResume() {
