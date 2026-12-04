@@ -18,7 +18,16 @@ object ScheduleManager {
         val config = repository.getSchedule()
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
-        if (active) repository.setEndAt(0L)
+        if (active && repository.isEnabled() && !repository.isScheduledSession()) {
+            // A scheduled window must not take ownership of, reset, or replace a
+            // manually-started session and its timer.
+            scheduleNext(context, config)
+            return
+        }
+        if (active) {
+            repository.setScheduledSession(true)
+            repository.setEndAt(0L)
+        }
         if (active && !Settings.canDrawOverlays(context)) {
             repository.setState(com.ng.keepawake.data.KeepAwakeState.Error)
             repository.setEndAt(0L)
@@ -39,7 +48,13 @@ object ScheduleManager {
             }
         } else {
             // An alarm receiver must not launch a background service merely to stop it.
-            context.sendBroadcast(Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java))
+            // Only stop a session that was actually started by the schedule.
+            if (repository.isScheduledSession()) {
+                context.sendBroadcast(
+                    Intent(context, com.ng.keepawake.service.KeepAwakeStopReceiver::class.java)
+                        .putExtra(com.ng.keepawake.service.KeepAwakeStopReceiver.EXTRA_SCHEDULED_ONLY, true)
+                )
+            }
         }
         scheduleNext(context, config)
     }
