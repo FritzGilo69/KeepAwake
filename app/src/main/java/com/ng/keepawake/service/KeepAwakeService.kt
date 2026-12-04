@@ -35,6 +35,7 @@ import com.ng.keepawake.data.BatteryPolicy
 import com.ng.keepawake.data.TimerPolicy
 import com.ng.keepawake.widget.NgKeepAwakeWidget
 import com.ng.keepawake.widget.KeepAwakeWidgetUpdater
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,8 +83,8 @@ class KeepAwakeService : Service() {
                 repo.setState(KeepAwakeState.Error)
                 repo.setEndAt(0L)
                 getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
-                KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
-                KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
+                refreshTileSafely()
+                refreshWidgetSafely()
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf(startId)
@@ -287,11 +288,29 @@ class KeepAwakeService : Service() {
         repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Fail))
         repo.setEndAt(0L)
         getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
-        KeepAwakeTileService.requestRefresh(this)
-        KeepAwakeWidgetUpdater.update(this)
+        refreshTileSafely()
+        refreshWidgetSafely()
         withContext(Dispatchers.Main) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+        }
+    }
+
+    private fun refreshTileSafely() {
+        try {
+            KeepAwakeTileService.requestRefresh(this)
+        } catch (_: RuntimeException) {
+            // Quick Settings is an optional surface; it must never take down the engine.
+        }
+    }
+
+    private suspend fun refreshWidgetSafely() {
+        try {
+            KeepAwakeWidgetUpdater.update(this)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Launcher/widget host failures must not invalidate the keep-awake session.
         }
     }
 
@@ -303,8 +322,8 @@ class KeepAwakeService : Service() {
                 KeepAwakeNotification.build(this, limited, repo.state.value == KeepAwakeState.Paused, repo.getEndAt())
             )
         }
-        KeepAwakeTileService.requestRefresh(this)
-        KeepAwakeWidgetUpdater.update(this)
+        refreshTileSafely()
+        refreshWidgetSafely()
     }
 
     private fun stopEngine() {
@@ -314,8 +333,8 @@ class KeepAwakeService : Service() {
                 val repo = (application as NgKeepAwakeApp).repository
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
                 repo.setEndAt(0L)
-                KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
-                KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
+                refreshTileSafely()
+                refreshWidgetSafely()
                 withContext(Dispatchers.Main) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
