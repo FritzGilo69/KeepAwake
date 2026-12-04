@@ -70,7 +70,8 @@ class KeepAwakeTileService : TileService() {
     }
 
 
-    @SuppressLint("StartActivityAndCollapseDeprecated")\n    private fun openMainActivity() {
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun openMainActivity() {
         val intent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (Build.VERSION.SDK_INT >= 34) {
