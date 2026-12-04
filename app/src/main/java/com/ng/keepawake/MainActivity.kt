@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.ng.keepawake.data.KeepAwakeState
+import com.ng.keepawake.data.TimerPolicy
 import com.ng.keepawake.service.KeepAwakeIntents
 import com.ng.keepawake.service.KeepAwakeService
 import com.ng.keepawake.service.KeepAwakeTileService
@@ -94,6 +95,10 @@ class MainActivity : ComponentActivity() {
             var durationMinutes by remember { mutableIntStateOf(0) }
             var customMinutes by remember { mutableIntStateOf(60) }
             val haptic = LocalHapticFeedback.current
+            val setTimer: (Int) -> Unit = { minutes ->
+                durationMinutes = minutes
+                if (active) lifecycleScope.launch { repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), minutes)) }
+            }
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Limited || state == KeepAwakeState.Paused
             val dark = when (theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
@@ -133,7 +138,7 @@ class MainActivity : ComponentActivity() {
                             Switch(checked = active, modifier = Modifier.semantics { contentDescription = getString(R.string.turn_on) }, onCheckedChange = { enabled ->
                                 if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 lifecycleScope.launch {
-                                    repository.setEndAt(if (enabled && durationMinutes > 0) System.currentTimeMillis() + durationMinutes * 60_000L else 0L)
+                                    repository.setEndAt(if (enabled) TimerPolicy.endAt(System.currentTimeMillis(), durationMinutes) else 0L)
                                     val intent = Intent(this@MainActivity, KeepAwakeService::class.java)
                                         .setAction(if (enabled) KeepAwakeIntents.ACTION_START else KeepAwakeIntents.ACTION_STOP)
                                     if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent) else startService(intent)
@@ -143,12 +148,12 @@ class MainActivity : ComponentActivity() {
                         Text(getString(R.string.timer_title), style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(15, 30, 60).forEach { minutes ->
-                                Button(onClick = { durationMinutes = minutes }) { Text(when (minutes) { 15 -> getString(R.string.timer_15m); 30 -> getString(R.string.timer_30m); else -> getString(R.string.timer_1h) }) }
+                                Button(onClick = { setTimer(minutes) }) { Text(when (minutes) { 15 -> getString(R.string.timer_15m); 30 -> getString(R.string.timer_30m); else -> getString(R.string.timer_1h) }) }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(120, 240, 0).forEach { minutes ->
-                                Button(onClick = { durationMinutes = minutes }) {
+                                Button(onClick = { setTimer(minutes) }) {
                                     Text(when (minutes) { 120 -> getString(R.string.timer_2h); 240 -> getString(R.string.timer_4h); else -> getString(R.string.timer_never) })
                                 }
                             }
@@ -157,6 +162,7 @@ class MainActivity : ComponentActivity() {
                         Slider(
                             value = customMinutes.toFloat(),
                             onValueChange = { customMinutes = it.toInt(); durationMinutes = customMinutes },
+                            onValueChangeFinished = { if (active) lifecycleScope.launch { repository.setEndAt(TimerPolicy.endAt(System.currentTimeMillis(), customMinutes)) } },
                             valueRange = 5f..480f,
                             steps = 94
                         )
