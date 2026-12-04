@@ -118,10 +118,12 @@ class KeepAwakeService : Service() {
                 val repo = (application as NgKeepAwakeApp).repository
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Fail))
                 getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
-                stopForeground(STOP_FOREGROUND_REMOVE)
                 KeepAwakeTileService.requestRefresh(this)
                 KeepAwakeWidgetUpdater.update(this)
-                stopSelf()
+                withContext(Dispatchers.Main) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
                 return
             }
         }
@@ -270,10 +272,12 @@ class KeepAwakeService : Service() {
                 val repo = (application as NgKeepAwakeApp).repository
                 repo.setState(KeepAwakeStateMachine.reduce(repo.state.value, KeepAwakeEvent.Stop))
                 repo.setEndAt(0L)
-                stopForeground(STOP_FOREGROUND_REMOVE)
                 KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
                 KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
-                stopSelf()
+                withContext(Dispatchers.Main) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
             }
         }
     }
