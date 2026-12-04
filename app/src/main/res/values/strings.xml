@@ -41,4 +41,13 @@
     <string name="exact_alarm_access">Allow exact alarms</string>
     <string name="battery_optimization_explanation">Some manufacturers stop background services. Battery optimization exemption may improve reliability but increases background battery use.</string>
     <string name="battery_optimization">Battery optimization settings</string>
+    <string name="schedule_title">Weekly schedule</string>
+    <string name="schedule_enabled">Enable schedule</string>
+    <string name="schedule_days">Active days (S M T W T F S)</string>
+    <string name="schedule_start">Start: %1$02d:%2$02d</string>
+    <string name="schedule_end">End: %1$02d:%2$02d</string>
+    <string name="inexact_schedule_notice">Exact-alarm access is unavailable. Scheduled times may be delayed because Android will use inexact alarms.</string>
+    <string name="resume_after_boot">Tap to resume your keep-awake session</string>
+    <string name="widget_description">NG_KeepAwake screen toggle</string>
+    <string name="widget_turn_on">Turn on</string>
 </resources>
