@@ -77,7 +77,18 @@ class KeepAwakeService : Service() {
         try {
             startForegroundCompat(KeepAwakeNotification.build(this, false))
         } catch (_: RuntimeException) {
-            stopSelf(startId)
+            scope.launch {
+                val repo = (application as NgKeepAwakeApp).repository
+                repo.setState(KeepAwakeState.Error)
+                repo.setEndAt(0L)
+                getSystemService(NotificationManager::class.java).cancel(KeepAwakeNotification.NOTIFICATION_ID)
+                KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
+                KeepAwakeWidgetUpdater.update(this@KeepAwakeService)
+                withContext(Dispatchers.Main) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                }
+            }
             return START_NOT_STICKY
         }
         scope.launch {
