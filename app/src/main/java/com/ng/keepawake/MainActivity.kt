@@ -106,7 +106,13 @@ class MainActivity : ComponentActivity() {
             var batteryLimitValue by remember { mutableIntStateOf(batteryLimit) }
             var scheduleStartValue by remember { mutableIntStateOf(scheduleStart) }
             var scheduleEndValue by remember { mutableIntStateOf(scheduleEnd) }
-            var showWarning by remember { mutableStateOf(false) }\n            var appSearchQuery by remember { mutableStateOf("") }\n            val filteredApps = remember(launchableApps, appSearchQuery) {\n                launchableApps.filter { (pkg, label) ->\n                    label.contains(appSearchQuery, ignoreCase = true) || pkg.contains(appSearchQuery, ignoreCase = true)\n                }\n            }
+            var showWarning by remember { mutableStateOf(false) }
+            var appSearchQuery by remember { mutableStateOf("") }
+            val filteredApps = remember(launchableApps, appSearchQuery) {
+                launchableApps.filter { (pkg, label) ->
+                    label.contains(appSearchQuery, ignoreCase = true) || pkg.contains(appSearchQuery, ignoreCase = true)
+                }
+            }
             val active = state == KeepAwakeState.On || state == KeepAwakeState.Paused
 
             LaunchedEffect(Unit) {
