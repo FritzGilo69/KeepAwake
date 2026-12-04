@@ -93,7 +93,9 @@ class KeepAwakeService : Service() {
         }
         scope.launch {
             val repository = (application as NgKeepAwakeApp).repository
-            if (intent?.action == KeepAwakeIntents.ACTION_START || intent?.action == KeepAwakeIntents.ACTION_UPDATE || repository.isEnabled()) {
+            // A stop request may arrive while startForegroundService is still being
+            // delivered. Re-check desired state before creating the keep-screen-on window.
+            if (repository.isEnabled()) {
                 startEngine()
                 registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::handleBattery)
                 updatePerAppPolling()
