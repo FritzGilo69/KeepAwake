@@ -45,20 +45,22 @@ class BootReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun showResumeNotification(context: Context) {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = "ng_keep_awake_resume"
-        manager.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(
-            context, 77, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        manager.notify(4102, NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_screen_sun)
-            .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(context.getString(R.string.resume_after_boot))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build())
+    companion object {
+        fun showResumeNotification(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val channel = "ng_keep_awake_resume"
+            manager.createNotificationChannel(NotificationChannel(channel, context.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT))
+            val open = PendingIntent.getActivity(
+                context, 77, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            manager.notify(4102, NotificationCompat.Builder(context, channel)
+                .setSmallIcon(R.drawable.ic_screen_sun)
+                .setContentTitle(context.getString(R.string.app_name))
+                .setContentText(context.getString(R.string.resume_after_boot))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build())
+        }
     }
 }
