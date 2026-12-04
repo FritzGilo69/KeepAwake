@@ -126,10 +126,10 @@ class MainActivity : ComponentActivity() {
                                 if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 lifecycleScope.launch {
                                     repository.setEndAt(if (enabled && durationMinutes > 0) System.currentTimeMillis() + durationMinutes * 60_000L else 0L)
+                                    val intent = Intent(this@MainActivity, KeepAwakeService::class.java)
+                                        .setAction(if (enabled) KeepAwakeIntents.ACTION_START else KeepAwakeIntents.ACTION_STOP)
+                                    if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent) else startService(intent)
                                 }
-                                val intent = Intent(this@MainActivity, KeepAwakeService::class.java)
-                                    .setAction(if (enabled) KeepAwakeIntents.ACTION_START else KeepAwakeIntents.ACTION_STOP)
-                                if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent) else startService(intent)
                             })
                         }
                         Text(getString(R.string.timer_title), style = MaterialTheme.typography.titleMedium)
