@@ -9,8 +9,9 @@
     <string name="status_off">Off</string>
     <string name="status_on">On</string>
     <string name="status_limited">Limited mode</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_error">Error</string>
     <string name="turn_on">Keep screen awake</string>
-    <string name="turn_off">Stop keeping awake</string>
     <string name="overlay_explanation">Allow display-over-other-apps access for the preferred invisible 1×1 keep-screen-on window. If you decline, a time-limited wake lock is used instead.</string>
     <string name="allow_overlay">Allow overlay access</string>
 </resources>

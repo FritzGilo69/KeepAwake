@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.keepAwakeStore by preferencesDataStore(name = "keep_awake")
@@ -20,16 +21,14 @@ class KeepAwakeRepository(private val context: Context) {
     private val endAtKey = longPreferencesKey("end_at")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
-
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
     val endAt: Flow<Long> = context.keepAwakeStore.data.map { it[endAtKey] ?: 0L }
 
     suspend fun restore() {
-        context.keepAwakeStore.data.collect { prefs ->
-            val active = prefs[enabledKey] ?: false
-            val stored = KeepAwakeState.entries.getOrElse(prefs[stateKey] ?: 0) { KeepAwakeState.Off }
-            _state.value = if (!active) KeepAwakeState.Off else stored
-        }
+        val prefs = context.keepAwakeStore.data.first()
+        val active = prefs[enabledKey] ?: false
+        val stored = KeepAwakeState.entries.getOrElse(prefs[stateKey] ?: 0) { KeepAwakeState.Off }
+        _state.value = if (!active) KeepAwakeState.Off else stored
     }
 
     suspend fun setState(value: KeepAwakeState) {
@@ -44,9 +43,5 @@ class KeepAwakeRepository(private val context: Context) {
         context.keepAwakeStore.edit { it[endAtKey] = value }
     }
 
-    suspend fun isEnabled(): Boolean {
-        return context.keepAwakeStore.data.map { it[enabledKey] ?: false }.firstValue()
-    }
-
-    private suspend fun <T> Flow<T>.firstValue(): T = kotlinx.coroutines.flow.first(this)
+    suspend fun isEnabled(): Boolean = context.keepAwakeStore.data.first()[enabledKey] ?: false
 }
