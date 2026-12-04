@@ -7,18 +7,17 @@ import android.content.Intent
 import android.os.Build
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.ScheduleConfig
-import kotlinx.coroutines.runBlocking
 
 object ScheduleManager {
     const val ACTION_RECHECK = "com.ng.keepawake.action.SCHEDULE_RECHECK"
     private const val REQUEST_CODE = 7101
 
-    fun applyAndSchedule(context: Context) {
+    suspend fun applyAndSchedule(context: Context) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
-        val config = runBlocking { repository.getSchedule() }
+        val config = repository.getSchedule()
         if (!config.enabled) { cancel(context); return }
         val active = ScheduleCalculator.isActive(System.currentTimeMillis(), config)
-        if (active) runBlocking { repository.setEndAt(0L) }
+        if (active) repository.setEndAt(0L)
         if (active) {
             val serviceIntent = Intent(context, com.ng.keepawake.service.KeepAwakeService::class.java)
                 .setAction(com.ng.keepawake.service.KeepAwakeIntents.ACTION_START)
@@ -42,7 +41,11 @@ object ScheduleManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         if (Build.VERSION.SDK_INT >= 31 && alarmManager.canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.atMillis, pending)
+            try {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.atMillis, pending)
+            } catch (_: SecurityException) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.atMillis, pending)
+            }
         } else {
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, event.atMillis, pending)
         }
