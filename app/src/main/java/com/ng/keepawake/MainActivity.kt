@@ -1,9 +1,13 @@
 package com.ng.keepawake
 
+import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.service.quicksettings.TileService
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -31,12 +34,11 @@ import androidx.lifecycle.lifecycleScope
 import com.ng.keepawake.data.KeepAwakeState
 import com.ng.keepawake.service.KeepAwakeIntents
 import com.ng.keepawake.service.KeepAwakeService
+import com.ng.keepawake.service.KeepAwakeTileService
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-    private val overlaySettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        // Returning from settings never auto-starts the service; the user explicitly toggles it.
-    }
+    private val overlaySettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -68,15 +70,12 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(getString(R.string.turn_on), modifier = Modifier.weight(1f))
-                            Switch(
-                                checked = active,
-                                onCheckedChange = { enabled ->
-                                    val intent = Intent(this@MainActivity, KeepAwakeService::class.java)
-                                        .setAction(if (enabled) KeepAwakeIntents.ACTION_START else KeepAwakeIntents.ACTION_STOP)
-                                    if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent)
-                                    else startService(intent)
-                                }
-                            )
+                            Switch(checked = active, onCheckedChange = { enabled ->
+                                val intent = Intent(this@MainActivity, KeepAwakeService::class.java)
+                                    .setAction(if (enabled) KeepAwakeIntents.ACTION_START else KeepAwakeIntents.ACTION_STOP)
+                                if (enabled) ContextCompat.startForegroundService(this@MainActivity, intent)
+                                else startService(intent)
+                            })
                         }
                         if (!Settings.canDrawOverlays(this@MainActivity)) {
                             Spacer(Modifier.height(16.dp))
@@ -84,6 +83,17 @@ class MainActivity : ComponentActivity() {
                             Button(onClick = {
                                 overlaySettings.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
                             }) { Text(getString(R.string.allow_overlay)) }
+                        }
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            Button(onClick = {
+                                TileService.requestAddTileService(
+                                    this@MainActivity,
+                                    ComponentName(this@MainActivity, KeepAwakeTileService::class.java),
+                                    getString(R.string.app_name),
+                                    Icon.createWithResource(this@MainActivity, R.drawable.ic_screen_sun),
+                                    mainExecutor
+                                ) { }
+                            }) { Text(getString(R.string.add_tile)) }
                         }
                     }
                 }

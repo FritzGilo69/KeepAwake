@@ -14,4 +14,6 @@
     <string name="turn_on">Keep screen awake</string>
     <string name="overlay_explanation">Allow display-over-other-apps access for the preferred invisible 1×1 keep-screen-on window. If you decline, a time-limited wake lock is used instead.</string>
     <string name="allow_overlay">Allow overlay access</string>
+    <string name="add_tile">Add Quick Settings tile</string>
+    <string name="tile_add_result">Quick Settings tile request result: %1$s</string>
 </resources>

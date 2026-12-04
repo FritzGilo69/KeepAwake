@@ -48,23 +48,15 @@ class KeepAwakeService : Service() {
             if (action == KeepAwakeIntents.ACTION_START || repository.isEnabled()) {
                 repository.setState(KeepAwakeState.On)
                 startEngine()
-            } else {
-                stopSelf(startId)
-            }
+            } else stopSelf(startId)
         }
         return START_STICKY
     }
 
     private fun startForegroundCompat(notification: android.app.Notification) {
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                KeepAwakeNotification.NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            )
-        } else {
-            startForeground(KeepAwakeNotification.NOTIFICATION_ID, notification)
-        }
+        if (Build.VERSION.SDK_INT >= 34) startForeground(
+            KeepAwakeNotification.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        ) else startForeground(KeepAwakeNotification.NOTIFICATION_ID, notification)
     }
 
     private fun startEngine() {
@@ -74,30 +66,23 @@ class KeepAwakeService : Service() {
             try {
                 val wm = getSystemService(WINDOW_SERVICE) as WindowManager
                 val params = LayoutParams(
-                    1, 1,
-                    LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    1, 1, LayoutParams.TYPE_APPLICATION_OVERLAY,
                     LayoutParams.FLAG_KEEP_SCREEN_ON or LayoutParams.FLAG_NOT_FOCUSABLE or
                         LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL,
                     PixelFormat.TRANSLUCENT
-                ).apply {
-                    gravity = Gravity.TOP or Gravity.START
-                    x = 0
-                    y = 0
-                    screenBrightness = -1f
-                }
+                ).apply { gravity = Gravity.TOP or Gravity.START; x = 0; y = 0; screenBrightness = -1f }
                 overlay = View(this).also { wm.addView(it, params) }
-            } catch (_: RuntimeException) {
-                limited = true
-                overlay = null
-            }
+            } catch (_: RuntimeException) { limited = true; overlay = null }
         }
         if (limited) acquireFallbackWakeLock()
-        val state = if (limited) KeepAwakeState.Limited else KeepAwakeState.On
+        val current = if (limited) KeepAwakeState.Limited else KeepAwakeState.On
         scope.launch {
-            (application as NgKeepAwakeApp).repository.setState(state)
-            val notification = KeepAwakeNotification.build(this@KeepAwakeService, limited)
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.notify(KeepAwakeNotification.NOTIFICATION_ID, notification)
+            (application as NgKeepAwakeApp).repository.setState(current)
+            getSystemService(NotificationManager::class.java).notify(
+                KeepAwakeNotification.NOTIFICATION_ID,
+                KeepAwakeNotification.build(this@KeepAwakeService, limited)
+            )
+            KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
         }
     }
 
@@ -111,9 +96,7 @@ class KeepAwakeService : Service() {
 
     private val renewWakeLock = object : Runnable {
         override fun run() {
-            if (limited && wakeLock != null) {
-                try { acquireFallbackWakeLock() } catch (_: RuntimeException) { }
-            }
+            if (limited && wakeLock != null) try { acquireFallbackWakeLock() } catch (_: RuntimeException) { }
         }
     }
 
@@ -122,15 +105,14 @@ class KeepAwakeService : Service() {
         scope.launch {
             (application as NgKeepAwakeApp).repository.setState(KeepAwakeState.Off)
             stopForeground(STOP_FOREGROUND_REMOVE)
+            KeepAwakeTileService.requestRefresh(this@KeepAwakeService)
             stopSelf()
         }
     }
 
     private fun releaseResources() {
         handler.removeCallbacks(renewWakeLock)
-        overlay?.let {
-            try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: RuntimeException) { }
-        }
+        overlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: RuntimeException) { } }
         overlay = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
