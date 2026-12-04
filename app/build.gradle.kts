@@ -58,7 +58,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.glance)
     implementation(libs.androidx.glance.material3)
-    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation(libs.junit)
