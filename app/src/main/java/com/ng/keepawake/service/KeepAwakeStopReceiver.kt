@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import com.ng.keepawake.NgKeepAwakeApp
 import com.ng.keepawake.data.KeepAwakeState
 import com.ng.keepawake.widget.KeepAwakeWidgetUpdater
@@ -33,6 +35,10 @@ class KeepAwakeStopReceiver : BroadcastReceiver() {
                 } catch (_: RuntimeException) { }
                 try { KeepAwakeTileService.requestRefresh(appContext) } catch (_: RuntimeException) { }
                 try { KeepAwakeWidgetUpdater.update(appContext) } catch (_: Exception) { }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.e("KeepAwakeStop", "Unable to complete stop request", error)
             } finally {
                 pending.finish()
                 scope.cancel()
