@@ -239,7 +239,6 @@ class MainActivity : ComponentActivity() {
                             }
                             Button(onClick = {
                                 getSystemService(StatusBarManager::class.java).requestAddTileService(
-                                    this@MainActivity,
                                     ComponentName(this@MainActivity, KeepAwakeTileService::class.java),
                                     getString(R.string.app_name),
                                     Icon.createWithResource(this@MainActivity, R.drawable.ic_screen_sun),
