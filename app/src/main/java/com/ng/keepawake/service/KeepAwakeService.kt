@@ -66,7 +66,7 @@ class KeepAwakeService : Service() {
     override fun onCreate() {
         super.onCreate()
         KeepAwakeNotification.createChannel(this)
-        registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        ContextCompat.registerReceiver(this, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
         handler.post(timerCheck)
     }
