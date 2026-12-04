@@ -21,12 +21,18 @@ class KeepAwakeRepository(private val context: Context) {
     private val endAtKey = longPreferencesKey("end_at")
     private val chargingOnlyKey = booleanPreferencesKey("charging_only")
     private val batteryThresholdKey = intPreferencesKey("battery_threshold")
+    private val dimKey = booleanPreferencesKey("dim")
+    private val themeKey = androidx.datastore.preferences.core.stringPreferencesKey("theme")
+    private val hapticsKey = booleanPreferencesKey("haptics")
     private val _state = MutableStateFlow(KeepAwakeState.Off)
     val state: StateFlow<KeepAwakeState> = _state.asStateFlow()
     val enabled: Flow<Boolean> = context.keepAwakeStore.data.map { it[enabledKey] ?: false }
     val endAt: Flow<Long> = context.keepAwakeStore.data.map { it[endAtKey] ?: 0L }
     val chargingOnly: Flow<Boolean> = context.keepAwakeStore.data.map { it[chargingOnlyKey] ?: false }
     val batteryThreshold: Flow<Int> = context.keepAwakeStore.data.map { it[batteryThresholdKey] ?: 0 }
+    val dim: Flow<Boolean> = context.keepAwakeStore.data.map { it[dimKey] ?: false }
+    val theme: Flow<String> = context.keepAwakeStore.data.map { it[themeKey] ?: "system" }
+    val haptics: Flow<Boolean> = context.keepAwakeStore.data.map { it[hapticsKey] ?: true }
 
     suspend fun restore() {
         val prefs = context.keepAwakeStore.data.first()
@@ -49,5 +55,9 @@ class KeepAwakeRepository(private val context: Context) {
     suspend fun isChargingOnly(): Boolean = context.keepAwakeStore.data.first()[chargingOnlyKey] ?: false
     suspend fun setBatteryThreshold(value: Int) { context.keepAwakeStore.edit { it[batteryThresholdKey] = value.coerceIn(0, 50) } }
     suspend fun getBatteryThreshold(): Int = context.keepAwakeStore.data.first()[batteryThresholdKey] ?: 0
+    suspend fun setDim(value: Boolean) { context.keepAwakeStore.edit { it[dimKey] = value } }
+    suspend fun isDim(): Boolean = context.keepAwakeStore.data.first()[dimKey] ?: false
+    suspend fun setTheme(value: String) { context.keepAwakeStore.edit { it[themeKey] = value } }
+    suspend fun setHaptics(value: Boolean) { context.keepAwakeStore.edit { it[hapticsKey] = value } }
     suspend fun isEnabled(): Boolean = context.keepAwakeStore.data.first()[enabledKey] ?: false
 }
