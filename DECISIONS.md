@@ -29,4 +29,8 @@
 - Phase 3: Quick Settings tile with onStartListening refresh, state sync and Android 13+ Add Tile flow committed.
 - Phase 4: timer expiry, charging-only pause/resume, and low-battery cutoff committed.
 - Phase 5: dim brightness override, theme, haptics, and permission explanation/settings entry points committed. Notification permission is optional and requestable; denial does not block service operation.
-- Phases 6–10: pending.
+- Phase 6: weekly schedule calculator/AlarmManager exact-inexact fallback, reboot/time/timezone/exact-alarm-permission re-registration, tap-to-resume notification, Glance widget and vector widget preview committed.
+- Phase 7: selected launchable-app picker, UsageStatsManager event polling every 2 seconds only while per-app mode is active, Usage Access degradation to Paused, and battery trade-off text committed.
+- Phase 8: periodic overlay-permission recovery, sticky battery evaluation, combined charging/per-app gates, low-power/call-mode auto-dimming, fallback-lock Error state, and screen-off/keyguard non-interference documented and implemented.
+- Phase 9: unit tests cover timer, battery rules, state machine and schedule calculations; instrumented branding test added. UI/device execution is not available in this environment.
+- Phase 10: CI build/test/lint workflow and signing template are configured; final green CI verification pending.
