@@ -26,7 +26,7 @@
 
 ## Implementation progress
 - Phase 0: repository inspection complete (empty repository).
-- Phase 1: Gradle Kotlin DSL, pinned wrapper 9.6.0, app module, Compose entry point, vector launcher/monochrome/status icons, adaptive and round launcher declarations, splash theme, strings and docs committed. Build not yet executed.
+- Phase 1: Gradle Kotlin DSL, pinned wrapper 9.6.0, app module, Compose entry point, vector launcher/monochrome/status icons, adaptive and round launcher declarations, splash theme, strings and docs committed. `./gradlew assembleDebug` verified successfully in CI; debug APK and store PNG generated.
 - Phase 2: foreground service, overlay and bounded wake-lock fallback, persisted state, notification and primary Compose toggle committed.
 - Phase 3: Quick Settings tile with onStartListening refresh, state sync and Android 13+ Add Tile flow committed.
 - Phase 4: timer expiry, charging-only pause/resume, and low-battery cutoff committed.
@@ -35,7 +35,7 @@
 - Phase 7: selected launchable-app picker, UsageStatsManager event polling every 2 seconds only while per-app mode is active, Usage Access degradation to Paused, and battery trade-off text committed.
 - Phase 8: periodic overlay-permission recovery, sticky battery evaluation, combined charging/per-app gates, low-power/call-mode auto-dimming, fallback-lock Error state, and screen-off/keyguard non-interference documented and implemented.
 - Phase 9: unit tests cover timer, battery rules, state machine and schedule calculations; instrumented branding test added. UI/device execution is not available in this environment.
-- Phase 10: CI build/test/lint workflow and signing template are configured; final green CI verification pending.
+- Phase 10: CI run 47294237543 passed: `assembleDebug`, instrumented test APK compilation, `test`, and `lint` (zero lint errors). Debug APK, AndroidTest APK, and 512×512 store PNG uploaded as artifact `NG_KeepAwake-debug`. Signing template committed; no real keys.
 
 ## Defaults and assumptions
 
@@ -47,3 +47,4 @@
 - Low-power and call audio modes automatically dim the overlay. No READ_PHONE_STATE permission is requested; call handling relies on AudioManager mode and leaves the power button, keyguard, and proximity sensor in control.
 - Haptics default on; theme defaults to System. Notification, overlay, usage, exact-alarm, and battery-optimization access remain user-controlled.
 - No Android emulator/device is attached to CI; device UI, tile, notification, widget, Doze, and OEM behavior still require physical/emulator validation.
+- Green verification run: https://github.com/FritzGilo69/KeepAwake/actions/runs/47294237543 (commit `e49422ebb9e29953027d3d56b43cc6c7801c1052`).
