@@ -52,7 +52,7 @@
 
 ## Reliability/UI corrective pass (2026-12-04)
 
-- Diagnosed Quick Settings state desynchronization: the old tile read DataStore's default in-memory StateFlow before restoring persisted state on a cold process. The tile now restores before toggling.
+- Quick Settings now explicitly restores the repository on click and on listening. The old click path did read the persisted enabled flag directly, so the confirmed defect was not a default-StateFlow read; the concrete unsafe behavior was starting a background service to stop a session, plus no overlay-permission gate.
 - Replaced tile, widget, and notification stop-service launches with an explicit in-process stop BroadcastReceiver. This avoids background-service-start restrictions for stop actions.
 - Overlay access is now a hard precondition. Previous builds silently selected a timed wake lock and reported Limited; new builds do not start in that mode. Stale persisted Limited sessions are migrated to Off because the old process-owned wake lock cannot survive process death.
 - Added failure containment around foreground-service startup and OEM WindowManager overlay failures.
