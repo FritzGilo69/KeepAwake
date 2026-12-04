@@ -21,6 +21,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.core.content.ContextCompat
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
