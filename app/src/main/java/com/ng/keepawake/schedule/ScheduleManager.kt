@@ -15,6 +15,7 @@ object ScheduleManager {
 
     suspend fun applyAndSchedule(context: Context) {
         val repository = (context.applicationContext as NgKeepAwakeApp).repository
+        repository.restore()
         val config = repository.getSchedule()
         if (!config.enabled) {
             cancel(context)
