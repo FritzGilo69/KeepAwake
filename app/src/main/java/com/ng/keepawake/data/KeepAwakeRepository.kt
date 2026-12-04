@@ -52,7 +52,7 @@ class KeepAwakeRepository(private val context: Context) {
         val prefs = context.keepAwakeStore.data.first()
         val active = prefs[enabledKey] ?: false
         val stored = KeepAwakeState.entries.getOrElse(prefs[stateKey] ?: 0) { KeepAwakeState.Off }
-        _state.value = if (!active) KeepAwakeState.Off else stored
+        _state.value = if (active) stored else if (stored == KeepAwakeState.Error) KeepAwakeState.Error else KeepAwakeState.Off
     }
 
     suspend fun setState(value: KeepAwakeState) {
